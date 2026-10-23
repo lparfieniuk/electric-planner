@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+	--color-canvas: oklch(0.21 0.01 260);
+	--color-ink: oklch(0.93 0.01 260);
+}
+
+html,
+body,
+#root {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--color-canvas);
+	color: var(--color-ink);
+	font-family: system-ui, sans-serif;
+	overflow: hidden;
+}

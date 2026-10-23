@@ -1,0 +1,24 @@
+{
+	"compilerOptions": {
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tools.tsbuildinfo",
+		"target": "es2023",
+		"lib": ["ES2023"],
+		"types": ["node"],
+		"skipLibCheck": true,
+		"strict": true,
+
+		/* Skrypty CLI jadą przez jiti, nie przez bundler — ale importują ten sam
+		   rdzeń co aplikacja, więc rozstrzyganie modułów musi być takie samo. */
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"verbatimModuleSyntax": true,
+		"moduleDetection": "force",
+		"noEmit": true,
+
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"erasableSyntaxOnly": true,
+		"noFallthroughCasesInSwitch": true
+	},
+	"include": ["tools"]
+}
