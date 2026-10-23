@@ -5,10 +5,32 @@ coverage/
 *.local
 .playwright-mcp/
 .claude/shadow/
+.claude/settings.local.json
+.vite/
+*.log
+*.tsbuildinfo
 
-# nigdy: dane prywatne projektow uzytkownika
+# secrets — the app has no backend, so nothing here should ever be needed
+.env
+.env.*
+*.pem
+*.key
+
+# never: users' private project data (CLAUDE.md rule 9)
 save/
 podklady/
 photos/
 rzuty/
 *.elplan.json
+# app exports (CSV, DXF, PNG, printed PDF) and underlays (DXF, DWG, PDF, images)
+*.csv
+*.dxf
+*.dwg
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.heic
+# demo screenshots and the favicon are the only images allowed in the repo
+!docs/screenshots/*.png
