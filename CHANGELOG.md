@@ -4,16 +4,18 @@ All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] — 2026-12-15
 
 ### Added
 - Stairs: straight flights in the model (file format v5, older files migrate), drawn per PN-B-01025 with a cut line, a floor opening on the storey above, steps in 3D, DXF layer `SCHODY`, a tool and an inspector.
 - Audit: stairs without a level above, without a light, or with the light switched from one end only.
 - Demo: stairs from the ground floor to the upper hallway with two-way switching.
+- Stair values have upper bounds (60 steps, 1 m going, 5 m width); the inspector puts a rejected value back.
 
 ### Fixed
 - Audit: a control group with its switch on one storey and its lamp on another is no longer reported as a group without a light.
-- DXF export: the multiplication sign no longer turns into `?`.
+- DXF export: the multiplication sign and dashes no longer turn into `?`.
+- Opening a project file with invalid data names the field instead of showing raw validation output.
 
 ## [0.1.0] — 2026-12-15
 
@@ -33,4 +35,5 @@ First public release.
 - Demo: boxes on three of the outer walls were mounted on the outer face of the wall.
 - Room areas on the plan and on the print are measured between wall faces, like the inner dimensions; they were measured along wall axes.
 
+[0.2.0]: https://github.com/lparfieniuk/electric-planner/releases/tag/v0.2.0
 [0.1.0]: https://github.com/lparfieniuk/electric-planner/releases/tag/v0.1.0
