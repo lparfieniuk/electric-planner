@@ -1,0 +1,18 @@
+name: Audit rule or standard
+description: A missing, wrong or outdated electrical rule
+labels: [audit-rule]
+body:
+  - type: textarea
+    id: rule
+    attributes:
+      label: The rule
+      description: What the audit should check, or what it gets wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: The standard and clause (for example PN-HD 60364-7-701 and the clause number), or a link to a publication that quotes it.
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+# GitHub Actions only. npm dependencies are updated by hand on purpose:
+# the project tracks latest majors deliberately (see CLAUDE.md, rule 6).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

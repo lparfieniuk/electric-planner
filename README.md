@@ -1,161 +1,219 @@
+<div align="center">
+
+<img src="public/favicon.svg" alt="" width="72" height="72">
+
 # Electric Planner
 
-Projektowanie instalacji elektrycznych w budynkach wielokondygnacyjnych: rzut,
-osprzęt, obwody, trasowanie z metrażem, audyt, zestawienia, wydruk.
-**Lokalnie w przeglądarce — bez konta, bez serwera, bez telemetrii.** Plik
-projektu zostaje na dysku użytkownika.
+**Plan the electrical installation of a multi-storey house in the browser:**<br>
+**floor plans, circuits, cable routing, a code audit and a printable sheet. No account, no server.**
 
-> **Status: MVP domknięte, trwa droga do produktu.** Kondygnacje ze ścianami
-> i otworami, wykrywanie pomieszczeń, podkłady DXF/obraz/PDF z kalibracją,
-> puszki z mechanizmami i symbolami normowymi, obwody, grupy sterowania,
-> rozdzielnice, piony, trasowanie A* z metrażem, spadek napięcia i bilans faz,
-> strefy łazienkowe PN-HD 60364-7-701, 36 reguł audytu, autozapis, eksport
-> CSV / DXF / PNG i wydruk z metryką, import projektu poprzedniej wersji.
-> Plan dalszych prac: [`BRIEF.md`](BRIEF.md) §6a (kroki P1–P6).
+[![CI](https://github.com/lparfieniuk/electric-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/lparfieniuk/electric-planner/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)
 
-> ⚠️ Narzędzie pomocnicze. **Nie zastępuje projektu branżowego ani uprawnionego
-> elektryka.**
+[**Live demo**](https://lparfieniuk.github.io/electric-planner/) ·
+[Polska wersja](README.pl.md) ·
+[Architecture decisions](docs/ADR/) ·
+[Known limitations](docs/OGRANICZENIA.md)
 
-> 🇵🇱 **Aplikacja jest po polsku i pod polskie przepisy.** Reguły audytu, limity
-> i konwencje rysunku opierają się na polskich wydaniach norm (PN-HD, PN-EN,
-> N SEP-E-002) oraz na sieci 230/400 V. Nie tłumaczymy interfejsu, dopóki nie ma
-> zestawu reguł dla innego kraju — przetłumaczony audyt wyglądałby na
-> uniwersalny, a nie jest. Uzasadnienie: [`BRIEF.md`](BRIEF.md) §6a, krok P6.
+</div>
 
-![Rzut przykładowego mieszkania z trasami przewodów](docs/screenshots/rzut-i-trasy.png)
+![Floor plan of the built-in demo apartment with routed cables, dimensions and bathroom zones](docs/screenshots/plan.png)
 
-*Przykładowy projekt wbudowany w aplikację (przycisk **Przykład**): rzut, osprzęt,
-trasy przewodów z metrażem, bilans faz. Wszystkie zrzuty pokazują ten przykład —
-prawdziwe rzuty domów nie trafiają do repozytorium.*
+<sub>The built-in demo apartment (button **Przykład**). Every screenshot in this repo shows that demo, never a real house.</sub>
 
-## Skąd to się wzięło
+> [!NOTE]
+> **The interface is in Polish on purpose:** the audit follows Polish editions of the standards (PN-HD, PN-EN, N SEP-E-002) and a 230/400 V grid, and a translated UI would suggest it fits other countries' rules. The code and this README are in English.
 
-Poprzednia wersja (jeden plik HTML, vanilla JS) doprowadziła do wykonania realną
-instalację w domu 184 m² — 102 punkty osprzętu, ~550 m kabla. Zadziałała i
-pokazała, gdzie leżą granice: płaski model bez kondygnacji, obwód jako wolny
-tekst, ikony zamiast symboli normowych. To repo powstaje z tamtych lekcji —
-spisane w [`docs/LEKCJE-POPRZEDNIKA.md`](docs/LEKCJE-POPRZEDNIKA.md).
+## Why it exists
 
-## Uruchomienie
+The first version was a single HTML file in vanilla JavaScript. It took a real 184 m² house from an empty floor plan to a finished installation: 102 points, about 550 m of cable. It worked, and it showed where it stopped scaling: one storey only, circuits as free text, coloured dots instead of standard symbols, and a 2,300-line file tested by pulling functions out of the HTML with regexes.
+
+Electric Planner is the rebuild: a typed domain model where storeys, circuits and boxes are first-class, a pure TypeScript core with a few hundred unit tests, and a thin React UI on top. The lessons that drove each decision are written down in [`docs/LEKCJE-POPRZEDNIKA.md`](docs/LEKCJE-POPRZEDNIKA.md).
+
+## Features
+
+**Drawing the building**
+- Walls drawn as click chains with typed lengths in millimetres, a 10 cm grid and 45° snapping
+- Doors, windows and passages anchored parametrically to walls
+- Rooms detected automatically from the wall graph and labelled with their area
+- Any number of storeys; the storey below shows as tracing paper, and its walls can be copied up
+- Underlays: architect's DXF as vectors with the scale from the file header, images and PDFs calibrated by two points, PDFs also calibrated automatically from the dimensions on the drawing
+
+**Designing the installation**
+- Boxes on a wall or free-standing, each with a mounting height and several mechanisms: 230 V and 400 V sockets, switches, TV/data outlets, ceiling outlets
+- Circuits with breaker, phase, cable cross-section and RCD; control groups for lighting; distribution boards and risers that connect storeys
+- Cable routing with A* on a grid, with metres per circuit and per cable type
+- Voltage drop per circuit and a one-click phase balance across L1/L2/L3
+- Bathroom zones from PN-HD 60364-7-701, calculated from the bath or shower tray outline
+
+**Checking it**
+- An audit with over 30 rules: bathroom zones, 400 V circuits, stairway switching, collisions with openings, gaps in walls, rooms without a socket or a light, points per circuit
+- Clicking a finding pans the plan to it and selects the element
+- A clean-up panel that fixes in bulk what the audit reports: switch heights, boxes in one frame, missing circuits, numbering
+
+**Handing it over**
+- Vector print per storey with a title block and a scale bar
+- Bill of materials as CSV (with cable slack and rounding to whole reels), board schedule as CSV with voltage drop, DXF and PNG export of the plan
+- A 3D view of the same model, loaded lazily so it does not slow down the first paint
+
+**Keeping your data**
+- Autosave to the browser after one second of inactivity, with the last ten snapshots restorable
+- Projects saved as `.elplan.json`, validated with Zod and migrated forward from older schema versions
+- Import of files from the previous version of the app
+
+## Screenshots
+
+|                                                                                                                  |                                                                                                     |
+| :--------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
+|                ![Audit panel listing findings for the current storey](docs/screenshots/audit.png)                |  ![3D view of the demo apartment with fixtures coloured by circuit](docs/screenshots/view-3d.png)   |
+|               **Audit.** Findings for the current storey; each one links to its place on the plan.               |                   **3D view.** The same model in 3D, with fixtures at their mounting heights.                   |
+| ![Sidebar with phase balance per phase and cable lengths per circuit](docs/screenshots/circuits-and-routing.png) | ![Printable sheet with the plan, dimensions, scale bar and title block](docs/screenshots/print.png) |
+|           **Phases and cable lengths.** Load per phase after balancing, and routed metres per circuit.           |          **Print.** A vector sheet at 1:50 with a title block, ready for the electrician.           |
+
+## Engineering practices
+
+- **471 tests in 29 files**, most of them on the domain core; the whole suite runs in under a second.
+- **Architecture Decision Records** for every choice that was not obvious: units, the routing algorithm, the 3D view, vector print, dimensioning ([`docs/ADR/`](docs/ADR/)).
+- **Measured, not guessed.** Routing a storey with 102 boxes takes 12 ms and the full audit 2.5 ms, so a web worker was not worth adding. A synthetic A0 PDF underlay with 100,000 segments imports in 2.8 s without freezing the tab.
+- **Tested on other people's files.** 14 public DXF plans and 5 public PDF building designs went through the import and found 6 bugs that hand-written test fixtures could not.
+- **Honest about limits.** Every value taken from a secondary source instead of the original standard is listed with its source.
+- **AI-assisted, with written rules.** The code was written together with AI coding agents. The rules they follow are in [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md).
+
+## Getting started
+
+Requirements: **Node.js 22.12+** and **pnpm 11**.
 
 ```bash
+git clone https://github.com/lparfieniuk/electric-planner.git
+cd electric-planner
 pnpm install
 pnpm dev
 ```
 
-| Polecenie | Co robi |
-|---|---|
-| `pnpm dev` | serwer deweloperski |
-| `pnpm test` | testy rdzenia domenowego (Vitest) |
-| `pnpm test:cov` | testy z raportem pokrycia (`coverage/`) |
-| `pnpm build` | typecheck + build produkcyjny |
-| `pnpm check` / `pnpm fix` | lint i format (Biome) |
+Open http://localhost:5173 and click **Przykład** to load the demo apartment.
 
-## Obsługa
+| Command                   | What it does                                                          |
+| ------------------------- | --------------------------------------------------------------------- |
+| `pnpm dev`                | development server                                                    |
+| `pnpm test`               | domain core tests (Vitest)                                            |
+| `pnpm test:cov`           | tests with a coverage report in `coverage/`                           |
+| `pnpm build`              | type check and production build                                       |
+| `pnpm check` / `pnpm fix` | lint and format with Biome                                            |
+| `pnpm sprawdz <file>`     | route, measure and audit a saved `.elplan.json` from the command line |
 
-| Klawisz / gest | Działanie |
-|---|---|
-| `V` | narzędzie wyboru (przeciąganie = przesuwanie widoku) |
-| `W` | rysowanie ścian — klik za klikiem, łańcuchem |
-| cyfry + `Enter` | długość rysowanej ściany w milimetrach — wskaż kierunek myszą, wpisz `4200`, zatwierdź |
-| `Backspace` | popraw wpisywaną długość |
-| `D` / `O` / `P` | drzwi / okno / przejście w ścianie |
-| `B` / `L` | puszka / oprawa |
-| Miarka | dwa kliknięcia = odległość w mm i m; trzecie zaczyna nowy pomiar |
-| `Del` | usuń zaznaczony element |
-| `Esc` | przerwij bieżącą operację |
-| `Ctrl/Cmd + Z`, `+ Shift` | cofnij / ponów |
-| `Shift + przeciągnięcie` | zaznaczenie ramką i edycja zbiorcza |
-| `Ctrl/Cmd + C` / `V` | kopiuj i wklej zaznaczony osprzęt — na tej samej kondygnacji kopia siada 30 cm obok, na innej w tym samym miejscu |
-| kółko myszy | zoom w punkcie pod kursorem |
-| prawy przycisk | przesuwanie widoku w każdym narzędziu |
+<details>
+<summary><strong>Keyboard shortcuts</strong></summary>
 
-Ściany dociągają się do siatki 10 cm i prostują do poziomu/pionu przy małej
-odchyłce; przy wpisanej długości kierunek dociąga się do wielokrotności 45°.
-Kondygnacja poniżej bieżącej rysuje się jako „kalka", a przycisk *Kopiuj ściany
-z dołu* przenosi obrys na nową kondygnację. Zamknięte obrysy ścian są
-automatycznie rozpoznawane jako pomieszczenia i podpisywane powierzchnią —
-liczone z grafu ścian, nie zapisywane w pliku.
+| Key / gesture             | Action                                                                |
+| ------------------------- | --------------------------------------------------------------------- |
+| `V`                       | select tool (drag pans the view)                                      |
+| `W`                       | draw walls, one click after another                                   |
+| digits + `Enter`          | wall length in millimetres: point the direction, type `4200`, confirm |
+| `D` / `O` / `P`           | door / window / passage                                               |
+| `B` / `L`                 | box / luminaire                                                       |
+| `Del`                     | delete the selection                                                  |
+| `Esc`                     | cancel the current operation                                          |
+| `Ctrl/Cmd + Z`, `+ Shift` | undo / redo                                                           |
+| `Shift` + drag            | box selection and bulk edit                                           |
+| `Ctrl/Cmd + C` / `V`      | copy and paste fixtures, on the same storey or another one            |
+| mouse wheel               | zoom at the cursor                                                    |
+| right mouse button        | pan in any tool                                                       |
 
-Wymiary liniowe w milimetrach, rzędne kondygnacji w metrach ([ADR 0003](docs/ADR/0003-jednostki.md)).
+The in-app **Skróty** panel lists the same shortcuts.
 
-**Podkłady.** „Wgraj DXF" wczytuje rzut architekta jako wektory — skala bierze
-się z nagłówka pliku ([ADR 0004](docs/ADR/0004-podklad-dxf.md)). Obraz i PDF
-kalibruje się dwoma punktami po znanych wymiarach; PDF kalibruje się też
-automatycznie z wymiarów odczytanych z rysunku. Podkład należy do kondygnacji,
-ma przełącznik widoczności i suwak krycia, a jego geometria siedzi w IndexedDB
-przeglądarki, nie w pliku projektu (przenosząc plik na inny komputer, wgraj
-podkład ponownie — aplikacja ostrzeże).
+</details>
 
-**Zacznij od przykładu.** Przycisk *Przykład* wczytuje mieszkanie 48 m²
-z kompletem osprzętu, obwodów, różnicówką i wanną — widać na nim, jak wygląda
-gotowy projekt, zanim narysujesz pierwszą ścianę. *Dopasuj* ustawia widok na
-rzucie, gdy plan ucieknie poza ekran.
+## Tech stack
 
-**Instalacja.** Puszki stawiasz na ścianie albo wolnostojąco, każda ma wysokość
-montażu i mechanizmy (gniazda 230 V i 400 V, łączniki, RTV/LAN, wypusty).
-Obwody i grupy sterowania definiujesz w panelu i przypisujesz w inspektorze;
-rozdzielnica i piony wiążą kondygnacje. Obwód ma moc, fazę, zabezpieczenie,
-przekrój i różnicówkę — z tego liczy się spadek napięcia i bilans faz
-(przycisk *Rozłóż fazy* rozkłada obwody na L1/L2/L3). Przełącznik
-*Trasy i metraż* uruchamia trasowanie A*.
+| Layer           | Choice                                                             |
+| --------------- | ------------------------------------------------------------------ |
+| Language        | TypeScript 7 (native compiler), strict mode                        |
+| UI              | React 19, Tailwind CSS 4, lucide-react icons                       |
+| State           | Zustand 5 + Immer, with undo/redo                                  |
+| 2D plan         | Canvas 2D, drawn imperatively from the model                       |
+| 3D view         | three.js + React Three Fiber, lazy-loaded                          |
+| File format     | Zod 4 schemas with versioned migrations                            |
+| Underlays       | `dxf` parser, pdf.js in a web worker, IndexedDB for large geometry |
+| Build           | Vite 8                                                             |
+| Tests           | Vitest 5 with V8 coverage                                          |
+| Lint and format | Biome 2                                                            |
 
-**Wanna i brodzik** to jedyne meble w modelu — od ich obrysu liczą się strefy
-PN-HD 60364-7-701, a rzut rysuje granicę strefy 2.
+The reasons behind each choice, and the alternatives that lost, are in [ADR 0001](docs/ADR/0001-stack.md).
 
-**Audyt** sprawdza kondygnację: strefy łazienkowe, obwody 400 V, topologię grup
-schodowych, kolizje osprzętu z otworami i ze sobą nawzajem, szczeliny w obrysie
-ścian, pomieszczenia bez gniazda czy światła, limity punktów na obwodzie.
-Panel *Porządki* poprawia hurtem to, co audyt zgłasza: wysokości łączników,
-puszki w jednej ramce, brakujące obwody, numerację.
+## Architecture
 
-**Oddanie wykonawcy.** *Metryka projektu* (obiekt, inwestor, WLZ, współczynnik
-jednoczesności) trafia na wydruk i do CSV. *Zestawienie CSV* liczy materiał
-z zapasem kabla i zaokrągleniem do kręgu; *Rozdzielnica CSV* daje tabelę obwodów
-z ΔU; *PNG rzutu* i *DXF rzutu* wypuszczają rysunek do innych programów.
-
-**Autozapis.** Dokument zapisuje się w przeglądarce co sekundę bezczynności,
-a dziesięć ostatnich migawek jest do przywrócenia przyciskiem *Kopie*. To
-zabezpieczenie przed zamkniętą kartą, nie kopia zapasowa — plik `.elplan.json`
-zapisuj sam.
-
-![Audyt kondygnacji](docs/screenshots/audyt.png)
-
-*Audyt sprawdza 36 reguł. Na przykładzie zostają dwie uwagi „do rozważenia" —
-błędów i ostrzeżeń nie ma, bo przykład ma uczyć dobrych nawyków.*
-
-## Jak to jest zbudowane
-
-```
-src/core/    rdzeń domenowy — czysty TypeScript, zero DOM, testowalny
-src/app/     stan (Zustand) i rzut 2D (Canvas)
-docs/        normy, lekcje, decyzje architektoniczne (ADR)
+```mermaid
+flowchart LR
+    subgraph core["src/core · pure TypeScript, no DOM"]
+        model["model + Zod schema"]
+        geo["geometry · rooms · openings"]
+        elec["circuits · zones · routing (A*)"]
+        audit["audit · tidy · inventory"]
+        io["DXF import/export · legacy import"]
+    end
+    subgraph app["src/app · thin UI layer"]
+        store["Zustand store<br/>undo / redo / autosave"]
+        canvas["Canvas 2D plan"]
+        three["3D view (lazy)"]
+        exports["print · CSV · PNG"]
+    end
+    model --> geo --> elec --> audit
+    core --> store
+    store --> canvas
+    store --> three
+    store --> exports
 ```
 
-Rdzeń domenowy jest jedyną warstwą chronioną: geometria, obwody, trasowanie i
-audyt nie wiedzą nic o Reakcie ani o canvasie. UI jest cienki i wymienny.
+The domain core is the only protected layer. Geometry, circuits, routing and the audit know nothing about React or the canvas, so all of them are tested in plain Node. The UI reads the model and draws it; swapping the renderer would not touch a single rule.
 
-- Stack i uzasadnienia: [`docs/ADR/0001-stack.md`](docs/ADR/0001-stack.md)
-- Model danych: [`docs/ADR/0002-model-dokumentu.md`](docs/ADR/0002-model-dokumentu.md)
-- Jednostki: [`docs/ADR/0003-jednostki.md`](docs/ADR/0003-jednostki.md)
-- Podkład DXF: [`docs/ADR/0004-podklad-dxf.md`](docs/ADR/0004-podklad-dxf.md)
-- Otwory i osprzęt: [`docs/ADR/0005-otwory-i-osprzet.md`](docs/ADR/0005-otwory-i-osprzet.md)
-- Trasowanie: [`docs/ADR/0006-trasowanie.md`](docs/ADR/0006-trasowanie.md)
-- Import z poprzedniej wersji: [`docs/ADR/0007-import-poprzednika.md`](docs/ADR/0007-import-poprzednika.md)
-- Strefy łazienkowe i jedyny mebel w modelu: [`docs/ADR/0008-strefy-mokre.md`](docs/ADR/0008-strefy-mokre.md)
-- Rozdzielnica jako dokument: [`docs/ADR/0009-rozdzielnica-dokument.md`](docs/ADR/0009-rozdzielnica-dokument.md)
-- Autozapis: [`docs/ADR/0010-autozapis.md`](docs/ADR/0010-autozapis.md)
-- Normy i konwencje rysunku: [`docs/NORMY.md`](docs/NORMY.md)
-- **Czego aplikacja NIE wie:** [`docs/OGRANICZENIA.md`](docs/OGRANICZENIA.md)
-- Co pożyczyliśmy od innych planerów: [`docs/RESEARCH-PLANNERY.md`](docs/RESEARCH-PLANNERY.md)
+Rules that shaped the code from the first commit:
+1. **No DOM in the domain core.** Everything that computes is testable without a browser.
+2. **A storey is part of the model from day one.** Nothing assumes a single level.
+3. **If there can be more than one, it is a list.** The previous version needed three migrations because single fields turned into lists.
+4. **No backend, no telemetry.** A floor plan reveals a home's layout; it stays on the user's disk.
+5. **Standards are verified at the source.** Values come with a link in [`docs/NORMY.md`](docs/NORMY.md), and what could not be verified is listed in [`docs/OGRANICZENIA.md`](docs/OGRANICZENIA.md).
 
-## Prywatność
+```
+src/
+├── core/    domain model, geometry, routing, audit — pure TypeScript with tests next to each module
+├── app/     Zustand store, Canvas renderer, 3D scene, panels, export
+└── App.tsx  layout and toolbar
+docs/
+├── ADR/     13 architecture decision records
+└── *.md     standards, limitations, research, roadmap
+tools/       command-line checks that run the same core on a saved project
+```
 
-Aplikacja nie wysyła nigdzie żadnych danych. Rzut domu to informacja wrażliwa
-(adres, rozkład pomieszczeń), więc backendu nie ma i nie będzie. Podkłady rzutów
-i pliki projektów użytkownika nie trafiają do tego repozytorium — pilnuje tego
-`.gitignore`.
+## Documentation
 
-## Licencja
+The design documents are in Polish, like the product.
 
-MIT — [`LICENSE`](LICENSE).
+| Document                                                   | Contents                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
+| [`BRIEF.md`](BRIEF.md)                                     | product and architecture brief, scope, roadmap history       |
+| [`docs/ADR/`](docs/ADR/)                                   | architecture decision records                                |
+| [`docs/NORMY.md`](docs/NORMY.md)                           | standards, symbols and drawing conventions, with sources     |
+| [`docs/OGRANICZENIA.md`](docs/OGRANICZENIA.md)             | what the app does not know, and where each number comes from |
+| [`docs/LEKCJE-POPRZEDNIKA.md`](docs/LEKCJE-POPRZEDNIKA.md) | lessons from the previous version                            |
+| [`docs/SCIEZKI-KRYTYCZNE.md`](docs/SCIEZKI-KRYTYCZNE.md)   | manual end-to-end test protocol                              |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md)                       | what is next                                                 |
+
+## Disclaimer
+
+Electric Planner is a planning aid. **It does not replace a design by a licensed electrical engineer**, and its audit is not a compliance certificate. The same notice is shown in the app and on every printout.
+
+## Privacy
+
+The app sends no data anywhere: there is no backend, no analytics and no account. Projects and underlays stay in your browser and in the files you save. Real floor plans and user projects never enter this repository; `.gitignore` blocks them.
+
+## Contributing
+
+Issues and pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the setup and the few rules the code follows.
+
+## License
+
+[MIT](LICENSE) © Łukasz Parfieniuk

@@ -588,7 +588,8 @@ const SCALE_BAR_M = 5;
  */
 export function drawTitleBlock(ctx: CanvasRenderingContext2D, t: TitleBlock, p: PlanPalette) {
 	withPalette(p, () => {
-		const c = palette().wall;
+		// ramka i tekst tabelki kolorem symbolu — mur na papierze jest szary
+		const c = palette().symbol;
 		const top = SHEET.h - TITLE_H + 10;
 		const left = SHEET.w - 760;
 		ctx.save();

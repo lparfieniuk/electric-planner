@@ -493,6 +493,9 @@ miejsca w kodzie.
    pomieszczeń o kryciu 7% — rysunku praktycznie nie było widać. Stąd paleta
    wydruku (`palette.ts`): czarna kreska na białym, bez siatki, symbol czarny,
    bo na rysunku branżowym kolor nie niesie znaczenia.
+   _Poprawka 2026-12-15:_ mur na papierze jest szary (`#7a8291`), nie czarny —
+   gniazda i LAN leżą w grubości ściany i czarne na czarnym znikały z wydruku.
+   Kontrast pilnowany w `palette.test.ts`.
    **Papier ujawnił jeszcze dwie rzeczy, których ekran nie pokazywał:** podpis
    wymiaru odsuwany o 8 px od OSI ściany wpadał przy skali wydruku w mur (liczy
    się teraz od lica — poprawka działa też na ekranie przy dużym zbliżeniu),

@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the app does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Starting from the demo project (button "Przykład") if possible.
+      placeholder: |
+        1. Click "Przykład"
+        2. ...
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      placeholder: Chrome 140 on macOS 26
+  - type: markdown
+    attributes:
+      value: |
+        **Please do not attach a floor plan or a project of a real building.** It shows the layout of someone's home. Reproduce the problem on the demo project, or describe it.

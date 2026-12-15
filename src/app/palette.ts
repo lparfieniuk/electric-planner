@@ -76,14 +76,20 @@ export const SCREEN_PALETTE: PlanPalette = {
  * Papier: czarna kreska na białym. Symbol normowy jest czarny, bo na rysunku
  * branżowym kolor nie niesie znaczenia — bursztyn z ekranu to podświetlenie,
  * nie konwencja (docs/NORMY.md §1). Siatki nie drukujemy.
+ *
+ * Mur jest SZARY, nie czarny. Gniazdo i gniazdo LAN leżą w grubości ściany
+ * (`boxPoint` stawia puszkę na licu, symbol idzie w mur), więc czarny symbol
+ * na czarnym murze po prostu znikał z wydruku. Szarość dobrana tak, żeby
+ * kontrast był co najmniej 3:1 w obie strony — symbol na murze i mur na
+ * bieli; pilnuje tego `palette.test.ts`.
  */
 export const PRINT_PALETTE: PlanPalette = {
 	background: "#ffffff",
 	grid: null,
 	gridAxis: "#e5e7eb",
-	wall: "#111827",
+	wall: "#7a8291",
 	wallGhost: "#d1d5db",
-	wallSelected: "#111827",
+	wallSelected: "#7a8291",
 	roomFill: "rgba(0, 0, 0, 0.03)",
 	roomName: "#111827",
 	roomArea: "#374151",

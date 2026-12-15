@@ -2,8 +2,32 @@
 	"name": "electric-planner",
 	"private": true,
 	"version": "0.0.0",
+	"description": "Browser-only planner for electrical installations in multi-storey buildings: floor plans, circuits, cable routing, audit and print.",
+	"keywords": [
+		"electrical",
+		"floor-plan",
+		"wiring",
+		"cad",
+		"react",
+		"typescript",
+		"canvas",
+		"three-js"
+	],
+	"homepage": "https://lparfieniuk.github.io/electric-planner/",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/lparfieniuk/electric-planner.git"
+	},
+	"bugs": {
+		"url": "https://github.com/lparfieniuk/electric-planner/issues"
+	},
+	"author": "Łukasz Parfieniuk",
 	"type": "module",
 	"license": "MIT",
+	"engines": {
+		"node": ">=22.12"
+	},
+	"packageManager": "pnpm@11.22.0",
 	"scripts": {
 		"dev": "vite",
 		"build": "tsc -b && vite build",
