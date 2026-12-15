@@ -14,6 +14,7 @@ import {
 	MechanismKind,
 	type Opening,
 	type Riser,
+	STAIR_MAX_STEPS,
 	type Stair,
 	type Wall,
 	type WetFixture,
@@ -505,10 +506,17 @@ function StairInspector({ stair }: { stair: Stair }) {
 				defaultValue={stair[key]}
 				onBlur={(e) => {
 					const v = Number(e.target.value);
-					if (!Number.isFinite(v)) return;
-					if (key === "steps" && (!Number.isInteger(v) || v < 2)) return;
-					if (key !== "rot" && v <= 0) return;
-					updateStair(stair.id, { [key]: v });
+					const max = { steps: STAIR_MAX_STEPS, going: 1, width: 5, rot: Infinity }[key];
+					const ok =
+						Number.isFinite(v) &&
+						(key === "rot" || (v > 0 && v <= max)) &&
+						(key !== "steps" || (Number.isInteger(v) && v >= 2));
+					// odrzucona wartość nie może zostać w polu — wyglądałaby na zapisaną
+					if (!ok) {
+						e.target.value = String(stair[key]);
+						return;
+					}
+					updateStair(stair.id, { [key]: key === "rot" ? ((v % 360) + 360) % 360 : v });
 				}}
 			/>
 		</div>

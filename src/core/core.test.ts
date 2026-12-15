@@ -73,6 +73,13 @@ describe("projekt", () => {
 		expect(SCHEMA_VERSION).toBe(5);
 	});
 
+	it("plik z niepoprawnymi danymi: komunikat z polem, a nie surowy JSON z Zod", () => {
+		const base = JSON.parse(JSON.stringify(createProject()));
+		base.levels[0].stairs = [{ id: "s", at: { x: 0, y: 0 }, steps: 200000 }];
+		expect(() => parseProject(base)).toThrow(/levels\.0\.stairs\.0\.steps/);
+		expect(() => parseProject(base)).not.toThrow(/"code"/);
+	});
+
 	it("migruje v4 → v5: kondygnacje dostają pustą listę schodów, wersja się podbija", () => {
 		const base = JSON.parse(JSON.stringify(createProject()));
 		for (const l of base.levels) delete l.stairs;

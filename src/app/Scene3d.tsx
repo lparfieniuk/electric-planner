@@ -694,6 +694,15 @@ function Walkthrough({
  * ostatni tuż pod posadzką piętra; na kondygnacji wyżej — ciemny otwór
  * w stropie. Bieg bez wysokości (brak kondygnacji wyżej) nie ma bryły.
  */
+/** Cztery listwy obrzeża otworu [x, z, długość x, długość z], w osiach biegu. */
+const RIM = 0.06;
+const rim = (L: number, w: number): [number, number, number, number][] => [
+	[0, -w / 2 - RIM / 2, L + 2 * RIM, RIM],
+	[0, w / 2 + RIM / 2, L + 2 * RIM, RIM],
+	[-L / 2 - RIM / 2, 0, RIM, w],
+	[L / 2 + RIM / 2, 0, RIM, w],
+];
+
 function Stairs3d({ own, arriving }: { own: PlacedStair[]; arriving: PlacedStair[] }) {
 	return (
 		<group>
@@ -726,6 +735,13 @@ function Stairs3d({ own, arriving }: { own: PlacedStair[]; arriving: PlacedStair
 							<planeGeometry args={[stairLength(stair), stair.width]} />
 							<meshBasicMaterial color={C.stairwell} />
 						</mesh>
+						{/* obrzeże otworu — sam ciemny prostokąt ginął na ciemnej podłodze */}
+						{rim(stairLength(stair), stair.width).map(([x, z, lx, lz]) => (
+							<mesh key={`${x}-${z}`} position={[x, 0.03, z]} castShadow>
+								<boxGeometry args={[lx, 0.06, lz]} />
+								<meshStandardMaterial color={C.stair} roughness={0.8} />
+							</mesh>
+						))}
 					</group>
 				);
 			})}

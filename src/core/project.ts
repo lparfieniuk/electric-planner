@@ -238,10 +238,24 @@ function migrateToV4(data: Record<string, unknown>): Record<string, unknown> {
 	};
 }
 
+/**
+ * Walidacja z komunikatem dla człowieka: pierwsze naruszenie jako ścieżka pola
+ * i opis, zamiast surowej listy błędów Zod w JSON-ie.
+ */
+function validated(data: unknown): Project {
+	const result = Project.safeParse(data);
+	if (result.success) return result.data;
+	const issue = result.error.issues[0];
+	const where = issue.path.join(".") || "plik";
+	throw new Error(
+		`Plik ma niepoprawne dane w polu ${where} (${issue.message}) i nie da się go wczytać bez utraty informacji.`,
+	);
+}
+
 export function parseProject(data: unknown): Project {
 	const raw = data as { schemaVersion?: number };
 	if (raw?.schemaVersion === 1 || raw?.schemaVersion === 2 || raw?.schemaVersion === 3)
-		return Project.parse(migrateToV4(data as Record<string, unknown>));
+		return validated(migrateToV4(data as Record<string, unknown>));
 	if (typeof raw?.schemaVersion === "number" && raw.schemaVersion > SCHEMA_VERSION) {
 		// plik z NOWSZEJ wersji aplikacji: nie zgadujemy, czego nie znamy —
 		// otwarcie go „na siłę" wycięłoby pola, o których ta wersja nie wie
@@ -251,11 +265,11 @@ export function parseProject(data: unknown): Project {
 	}
 	// v4 → v5 bez przepisywania danych: `.default([])` dopisuje puste `stairs`
 	if (raw?.schemaVersion === 4)
-		return Project.parse({ ...(data as object), schemaVersion: SCHEMA_VERSION });
+		return validated({ ...(data as object), schemaVersion: SCHEMA_VERSION });
 	if (raw?.schemaVersion !== SCHEMA_VERSION) {
 		throw new Error(
 			`Nieobsługiwana wersja pliku: ${raw?.schemaVersion} (obsługiwana: ${SCHEMA_VERSION}). Plik jest uszkodzony albo to nie jest zapis Electric Plannera.`,
 		);
 	}
-	return Project.parse(data);
+	return validated(data);
 }

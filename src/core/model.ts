@@ -158,6 +158,13 @@ export const WetFixture = z.object({
  * na nie miejsce); w instalacji elektrycznej liczy się, gdzie jest bieg i skąd
  * się włącza nad nim światło, a nie kształt policzka.
  */
+/**
+ * Górna granica liczby stopni. Bieg na jedną kondygnację ma ich kilkanaście;
+ * granica jest po to, żeby literówka albo spreparowany plik nie budowały
+ * kilometrowego biegu z setkami tysięcy brył w 3D.
+ */
+export const STAIR_MAX_STEPS = 60;
+
 export const Stair = z.object({
 	id: z.string(),
 	kind: z.enum(["straight"]).default("straight"),
@@ -166,11 +173,11 @@ export const Stair = z.object({
 	/** Kierunek wznoszenia [°]: 0 = wzdłuż +x, dodatni w stronę osi Y (jak wanna). */
 	rot: z.number().default(0),
 	/** Szerokość biegu [m]. */
-	width: z.number().positive().default(0.9),
+	width: z.number().positive().max(5).default(0.9),
 	/** Liczba podniesień — stopni na całą różnicę rzędnych. */
-	steps: z.number().int().min(2).default(16),
+	steps: z.number().int().min(2).max(STAIR_MAX_STEPS).default(16),
 	/** Głębokość stopnia (szerokość w rzucie) [m]. */
-	going: z.number().positive().default(0.26),
+	going: z.number().positive().max(1).default(0.26),
 });
 
 export const Level = z.object({

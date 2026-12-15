@@ -82,7 +82,9 @@ describe("eksport DXF", () => {
 	});
 
 	it("polskie znaki w opisach schodzą do ASCII — R12 nie gwarantuje UTF-8", () => {
-		expect(asciiFold("ŁAZIENKA — żółć")).toBe("LAZIENKA ? zolc");
+		expect(asciiFold("ŁAZIENKA — żółć")).toBe("LAZIENKA - zolc");
+		// znak spoza mapy nadal schodzi do "?", zamiast psuć plik
+		expect(asciiFold("100 €")).toBe("100 ?");
 		const { p, level } = sample();
 		expect(levelToDxf(p, level)).toContain("LAZIENKA");
 	});

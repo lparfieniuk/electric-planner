@@ -80,6 +80,8 @@ const FOLD: Record<string, string> = {
 	Ż: "Z",
 	// opis biegu „16 × 188 / 260" i przekroje „YDY 3×2,5" — bez tego znak zapytania
 	"×": "x",
+	"—": "-",
+	"–": "-",
 };
 
 export const asciiFold = (s: string): string => s.replace(/[^\x20-\x7E]/g, (ch) => FOLD[ch] ?? "?");
