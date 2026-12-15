@@ -82,7 +82,7 @@ Electric Planner is the rebuild: a typed domain model where storeys, circuits an
 
 ## Engineering practices
 
-- **494 tests in 30 files**, most of them on the domain core; the whole suite runs in under a second.
+- **495 tests in 30 files**, most of them on the domain core; the whole suite runs in under a second.
 - **Architecture Decision Records** for every choice that was not obvious: units, the routing algorithm, the 3D view, vector print, dimensioning ([`docs/ADR/`](docs/ADR/)).
 - **Measured, not guessed.** Routing a storey with 102 boxes takes 12 ms and the full audit 2.5 ms, so a web worker was not worth adding. A synthetic A0 PDF underlay with 100,000 segments imports in 2.8 s without freezing the tab.
 - **Tested on other people's files.** 14 public DXF plans and 5 public PDF building designs went through the import and found 6 bugs that hand-written test fixtures could not.
