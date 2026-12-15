@@ -25,6 +25,14 @@ import type { Board, Level, Riser, Underlay, Vec2, Wall } from "@/core/model";
 import { openingSegment, wallSolidSpans } from "@/core/openings";
 import type { Room } from "@/core/rooms";
 import type { Segment } from "@/core/routing";
+import {
+	type PlacedStair,
+	stairAxes,
+	stairCaption,
+	stairCutAlong,
+	stairLength,
+	stairPoint,
+} from "@/core/stairs";
 import { underlayToWorld } from "@/core/underlay";
 import { formatArea, formatLength } from "@/core/units";
 import { ZONE2_R } from "@/core/zones";
@@ -390,6 +398,122 @@ function drawWetFixtures(
 	}
 }
 
+/**
+ * Bieg schodowy wg PN-B-01025 (docs/NORMY.md §10).
+ *
+ * `own` — bieg wychodzi z tej kondygnacji: stopnie do płaszczyzny cięcia
+ * ciągłą kreską, łamana linia cięcia, reszta biegu (nad płaszczyzną) kreskowana.
+ * `arriving` — bieg z dołu widziany przez otwór w stropie: cały, ciągłą kreską,
+ * w grubszej ramce krawędzi stropu. Oś biegu w obu przypadkach: kółko na
+ * początku wznoszenia, grot w stronę wznoszenia.
+ */
+export function drawStair(
+	ctx: CanvasRenderingContext2D,
+	{ stair, rise }: PlacedStair,
+	v: View,
+	mode: "own" | "arriving",
+	selected: boolean,
+) {
+	const L = stairLength(stair);
+	const h = stair.width / 2;
+	const cut = mode === "own" && rise !== null ? stairCutAlong(stair, rise) : L;
+	const P = (along: number, across = 0) => toScreen(stairPoint(stair, along, across), v);
+	const line = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+		ctx.beginPath();
+		ctx.moveTo(a.x, a.y);
+		ctx.lineTo(b.x, b.y);
+		ctx.stroke();
+	};
+	const path = (pts: { x: number; y: number }[]) => {
+		ctx.beginPath();
+		for (const [i, p] of pts.entries()) {
+			if (i) ctx.lineTo(p.x, p.y);
+			else ctx.moveTo(p.x, p.y);
+		}
+	};
+	const color = selected ? palette().symbolSelected : palette().stair;
+	ctx.save();
+	ctx.strokeStyle = color;
+	ctx.fillStyle = color;
+	ctx.lineWidth = selected ? 2 : 1;
+
+	// lekkie tło biegu — bez niego stopnie zlewają się z siatką rysunku
+	const outline = [P(0, h), P(L, h), P(L, -h), P(0, -h)];
+	ctx.globalAlpha = 0.07;
+	path(outline);
+	ctx.closePath();
+	ctx.fill();
+	ctx.globalAlpha = 1;
+
+	// policzki i krawędzie stopni: ciągłe do cięcia, kreskowane nad nim
+	const edges = (from: number, to: number) => {
+		line(P(from, h), P(to, h));
+		line(P(from, -h), P(to, -h));
+		for (let k = 0; k < stair.steps; k++) {
+			const at = k * stair.going;
+			if (at >= from - 1e-9 && at <= to + 1e-9) line(P(at, h), P(at, -h));
+		}
+	};
+	edges(0, cut);
+	if (cut < L) {
+		ctx.setLineDash([4, 4]);
+		ctx.globalAlpha = 0.6;
+		edges(cut, L);
+		ctx.setLineDash([]);
+		ctx.globalAlpha = 1;
+		// linia cięcia: skośna z załamaniem pośrodku, przez całą szerokość biegu
+		const d = Math.min(0.2, stair.going);
+		const zig = [P(cut - d, -h), P(cut, -0.06), P(cut - d / 2, 0.06), P(cut + d / 2, h)];
+		ctx.lineWidth = selected ? 2.5 : 1.5;
+		path(zig);
+		ctx.stroke();
+		ctx.lineWidth = selected ? 2 : 1;
+	}
+	if (mode === "arriving") {
+		// krawędź otworu w stropie
+		ctx.lineWidth = 2;
+		path(outline);
+		ctx.closePath();
+		ctx.stroke();
+		ctx.lineWidth = 1;
+	}
+
+	// oś biegu: kółko na początku wznoszenia, grot na końcu
+	const start = P(0.15);
+	const end = P(L - 0.05);
+	ctx.beginPath();
+	ctx.arc(start.x, start.y, 3.5, 0, Math.PI * 2);
+	ctx.stroke();
+	const cutPx = P(Math.max(cut, 0.15));
+	line(start, cutPx);
+	if (cut < L) {
+		ctx.setLineDash([4, 4]);
+		line(cutPx, end);
+		ctx.setLineDash([]);
+	}
+	const { u } = stairAxes(stair);
+	const ang = Math.atan2(u.y, u.x);
+	const head = 8;
+	ctx.beginPath();
+	ctx.moveTo(end.x, end.y);
+	ctx.lineTo(end.x - head * Math.cos(ang - 0.4), end.y - head * Math.sin(ang - 0.4));
+	ctx.lineTo(end.x - head * Math.cos(ang + 0.4), end.y - head * Math.sin(ang + 0.4));
+	ctx.closePath();
+	ctx.fill();
+
+	// opis „liczba × wysokość / głębokość" wzdłuż biegu, czytelny od dołu
+	if (v.scale >= 26) {
+		const mid = P(L * 0.55, Math.min(0.18, h * 0.5));
+		ctx.translate(mid.x, mid.y);
+		ctx.rotate(Math.abs(ang) > Math.PI / 2 ? ang + Math.PI : ang);
+		ctx.font = "10px sans-serif";
+		ctx.textAlign = "center";
+		ctx.textBaseline = "middle";
+		ctx.fillText(stairCaption(stair, rise), 0, 0);
+	}
+	ctx.restore();
+}
+
 /** Rozdzielnice i piony należą do dokumentu; rysują się na kondygnacjach, których dotyczą. */
 function drawGlobalElements(
 	ctx: CanvasRenderingContext2D,
@@ -664,6 +788,8 @@ export type PlanInput = {
 	/** Trasy przewodów — `null` gdy wyłączone. */
 	segments?: Segment[] | null;
 	selection?: Selection;
+	/** Schody: biegi z tej kondygnacji i biegi z dołu widoczne w otworze. */
+	stairs?: { own: PlacedStair[]; arriving: PlacedStair[] };
 	/** Podgląd przeciągania podkładu; na papierze zawsze `null`. */
 	underlayDraft?: { id: string; dx: number; dy: number } | null;
 };
@@ -694,6 +820,9 @@ export function renderPlan(
 		drawWalls(ctx, level, view, false, sel?.kind === "wall" ? sel.id : undefined);
 		drawOpenings(ctx, level, view, sel?.kind === "opening" ? sel.id : undefined);
 		drawWetFixtures(ctx, level, view, sel?.kind === "wet" ? sel.id : undefined);
+		for (const s of input.stairs?.arriving ?? []) drawStair(ctx, s, view, "arriving", false);
+		for (const s of input.stairs?.own ?? [])
+			drawStair(ctx, s, view, "own", sel?.kind === "stair" && sel.id === s.stair.id);
 		drawBoxes(ctx, level, view, sel?.kind === "box" ? sel.id : undefined);
 		drawLuminaires(ctx, level, view, sel?.kind === "luminaire" ? sel.id : undefined);
 		drawGlobalElements(ctx, level, input.boards, input.risers, view, sel ?? null);

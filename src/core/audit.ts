@@ -19,9 +19,17 @@ import type { Box, Level, Luminaire, Project, Vec2 } from "./model";
 import { boardForLevel } from "./project";
 import { danglingWallEnds, detectRooms, pointInPolygon, type Room } from "./rooms";
 import { GRID_MARGIN } from "./routing";
+import { levelAbove, onStair, stairLength, stairPoint } from "./stairs";
 import { ZONE_H, zoneAt, zonePlanAt } from "./zones";
 
 export type Severity = "err" | "warn" | "info";
+
+/**
+ * Zasięg „światła nad schodami" wokół obrysu biegu [m]. Oprawa tuż przy biegu
+ * (na ścianie obok, nad pierwszym stopniem) też go oświetla; pół metra to
+ * wartość przyjęta, nie normowa.
+ */
+const STAIR_LIGHT_REACH = 0.5;
 
 /** Jak daleko od lica sprawdzamy, czy po stronie puszki jest pomieszczenie [m]. */
 const FACE_PROBE = 0.05;
@@ -39,7 +47,7 @@ export type AuditFinding = {
 	 */
 	at?: Vec2;
 	/** Element do zaznaczenia po kliknięciu uwagi. */
-	sel?: { kind: "box" | "luminaire"; id: string };
+	sel?: { kind: "box" | "luminaire" | "stair"; id: string };
 };
 
 /** Adres uwagi: punkt na rzucie i/albo element do zaznaczenia. */
@@ -145,19 +153,21 @@ export function auditLevel(project: Project, levelId: string): AuditFinding[] {
 			);
 	}
 
-	// 5) topologia grup: grupa bez światła / światło bez łącznika
+	// 5) topologia grup: grupa bez światła / światło bez łącznika. Brakującej
+	// połowy szukamy na WSZYSTKICH kondygnacjach — światło schodów ma łącznik na
+	// dole i lampę pod stropem piętra, i to jest poprawna grupa. Uwaga pada tylko
+	// tam, gdzie grupa ma jakiś osprzęt.
+	const groupSwitches = (l: Level, groupId: string) =>
+		l.boxes.some((b) => b.mechanisms.some((m) => m.kind === "switch" && m.ctrlGroupId === groupId));
+	// kinkiet to mechanizm `light` w puszce, nie oprawa — bez tego grupa
+	// z samymi kinkietami wychodziła jako „grupa bez światła"
+	const groupLamps = (l: Level, groupId: string) =>
+		l.luminaires.some((x) => x.ctrlGroupId === groupId) ||
+		l.boxes.some((b) => b.mechanisms.some((m) => m.kind === "light" && m.ctrlGroupId === groupId));
 	for (const group of project.ctrlGroups) {
-		const switches = level.boxes.some((b) =>
-			b.mechanisms.some((m) => m.kind === "switch" && m.ctrlGroupId === group.id),
-		);
-		// kinkiet to mechanizm `light` w puszce, nie oprawa — bez tego grupa
-		// z samymi kinkietami wychodziła jako „grupa bez światła"
-		const lamps =
-			level.luminaires.some((l) => l.ctrlGroupId === group.id) ||
-			level.boxes.some((b) =>
-				b.mechanisms.some((m) => m.kind === "light" && m.ctrlGroupId === group.id),
-			);
-		if (!switches && !lamps) continue; // grupa może żyć na innej kondygnacji
+		if (!groupSwitches(level, group.id) && !groupLamps(level, group.id)) continue;
+		const switches = project.levels.some((l) => groupSwitches(l, group.id));
+		const lamps = project.levels.some((l) => groupLamps(l, group.id));
 		if (!lamps)
 			add(
 				"warn",
@@ -616,6 +626,59 @@ export function auditLevel(project: Project, levelId: string): AuditFinding[] {
 					lumRef(lum),
 				);
 		}
+	}
+
+	// 7c) schody (docs/NORMY.md §10). Światło nad biegiem i to, skąd się je
+	// włącza: z dołu i z góry, czyli układ schodowy. To praktyka, nie przepis —
+	// dlatego `info`; brak kondygnacji wyżej to błąd modelu, więc `warn`.
+	for (const stair of level.stairs) {
+		const where: Ref = {
+			at: stairPoint(stair, stairLength(stair) / 2),
+			sel: { kind: "stair", id: stair.id },
+		};
+		const above = levelAbove(project, level.id);
+		if (!above) {
+			add(
+				"warn",
+				"schody donikąd",
+				"Schody nie mają kondygnacji wyżej — dodaj ją albo usuń bieg; bez niej nie da się policzyć wysokości stopnia.",
+				where,
+			);
+			continue;
+		}
+		/** Punkty świetlne obu kondygnacji przy biegu, z grupami sterowania. */
+		const near = (l: Level) => [
+			...l.luminaires
+				.filter((x) => onStair(x.at, stair, STAIR_LIGHT_REACH))
+				.map((x) => x.ctrlGroupId),
+			...l.boxes.flatMap((b) => {
+				const at = boxPoint(b, l.walls);
+				if (!at || !onStair(at, stair, STAIR_LIGHT_REACH)) return [];
+				return b.mechanisms.filter((m) => m.kind === "light").map((m) => m.ctrlGroupId);
+			}),
+		];
+		const groups = [...near(level), ...near(above)];
+		if (!groups.length) {
+			add(
+				"info",
+				"schody bez oświetlenia",
+				`Nad schodami na „${above.name}" nie ma punktu świetlnego ani na tej kondygnacji, ani pod stropem wyżej.`,
+				where,
+			);
+			continue;
+		}
+		const switchesOf = (l: Level, groupId: string) =>
+			l.boxes.some((b) =>
+				b.mechanisms.some((m) => m.kind === "switch" && m.ctrlGroupId === groupId),
+			);
+		const bothEnds = groups.some((g) => g !== null && switchesOf(level, g) && switchesOf(above, g));
+		if (!bothEnds)
+			add(
+				"info",
+				"schody sterowane z jednego końca",
+				`Światło nad schodami włącza się tylko z jednej kondygnacji. Zwykle daje się łącznik schodowy na dole i na górze biegu — jedna grupa z łącznikami na „${level.name}" i „${above.name}".`,
+				where,
+			);
 	}
 
 	// 8) reguły obwodowe z circuits.ts (limity, RCD)

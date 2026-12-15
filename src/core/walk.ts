@@ -25,7 +25,12 @@ type Doorway = {
 	thickness: number;
 };
 
-export type WalkSpace = { rooms: Room[]; doorways: Doorway[] };
+/**
+ * `obstacles` — obrysy, na które nie wolno wejść: bieg schodowy na kondygnacji,
+ * z której wychodzi (stopnie, nie podłoga), i otwór w stropie na kondygnacji
+ * wyżej (tam się spada). Chodzenia PO schodach widok nie ma.
+ */
+export type WalkSpace = { rooms: Room[]; doorways: Doorway[]; obstacles: Vec2[][] };
 
 /**
  * Promień sylwetki [m] — jak blisko ściany wolno podejść. Liczony od OSI ściany,
@@ -42,7 +47,7 @@ export const BODY_RADIUS = 0.45;
  * Wolna przestrzeń kondygnacji. `rooms` podajemy z zewnątrz, bo `detectRooms`
  * jest drogie, a widok i tak je już ma policzone.
  */
-export function walkSpace(level: Level, rooms: Room[]): WalkSpace {
+export function walkSpace(level: Level, rooms: Room[], obstacles: Vec2[][] = []): WalkSpace {
 	const doorways: Doorway[] = [];
 	for (const opening of level.openings) {
 		// okno to nie przejście; drzwi i przejście — tak
@@ -55,7 +60,7 @@ export function walkSpace(level: Level, rooms: Room[]): WalkSpace {
 			thickness: wall.thickness,
 		});
 	}
-	return { rooms, doorways };
+	return { rooms, doorways, obstacles };
 }
 
 /**
@@ -82,6 +87,9 @@ function inDoorway(at: Vec2, d: Doorway, clearance: number): boolean {
  * nie wchodzi nosem w mur, co w widoku pierwszej osoby wygląda jak awaria.
  */
 export function canStand(at: Vec2, space: WalkSpace, clearance: number): boolean {
+	// przeszkoda przed prześwitem: schody tuż za drzwiami też zatrzymują
+	if (space.obstacles.some((o) => pointInPolygon(at, o) || polygonEdgeDist(at, o) < clearance))
+		return false;
 	if (space.doorways.some((d) => inDoorway(at, d, clearance))) return true;
 	// wyspa (szyb, słup) to mur od środka pokoju — ten sam odstęp co od ścian
 	const clearOf = (poly: Vec2[]) => polygonEdgeDist(at, poly) >= clearance;

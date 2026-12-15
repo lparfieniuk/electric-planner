@@ -397,6 +397,20 @@ Przyjęte stałe: ρ_Cu = 1/56 Ω·mm²/m, cos φ = 0,95. 🟡
 
 ---
 
+## 10. Schody — zapis na rzucie i światło (2026-12-15)
+
+- Zapis wg PN-B-01025:2004 (źródło wtórne 🟡, [materiał Viessmann](https://www.viessmann.edu.pl/wp-content/uploads/T3_2_RT__KG.pdf)):
+  oś biegu z kółkiem w miejscu rozpoczęcia wznoszenia i grotem w stronę
+  wznoszenia; opis „liczba stopni × wysokość / głębokość"; na kondygnacji
+  najniższej bieg do płaszczyzny cięcia, na wyższej widoczny w całości.
+- Wysokość płaszczyzny cięcia: norma jej nie podaje, CAD ustawia per widok
+  ([ArchiCAD](https://help.graphisoft.com/AC/28/POL/_AC28_Help/050_ViewsVB/050_ViewsVB-11.htm)).
+  Przyjęte 1,0 m (`PLAN_CUT_HEIGHT`).
+- Łącznik schodowy na dole i na górze schodów — praktyka, nie przepis (🟡,
+  [Ropam](https://ropam.com.pl/jak-podlaczyc-wlacznik-schodowy-przewody-i-schemat-instalacji/)).
+  Stąd reguła `info` „schody sterowane z jednego końca"; zasięg „światła nad
+  schodami" 0,5 m wokół biegu przyjęty.
+
 ## 9. Do zrobienia
 
 Skąd wziąć oryginały (sklep PKN, czytelnie, biblioteka uczelniana, zasady

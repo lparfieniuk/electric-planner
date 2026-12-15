@@ -43,6 +43,8 @@ export type PlanPalette = {
 	/** Wanna/brodzik i obrys strefy wilgotnej. */
 	wet: string;
 	wetLabel: string;
+	/** Bieg schodowy: stopnie, oś biegu, opis. */
+	stair: string;
 };
 
 export const SCREEN_PALETTE: PlanPalette = {
@@ -70,6 +72,7 @@ export const SCREEN_PALETTE: PlanPalette = {
 	riserFill: "#0f172a",
 	wet: "#38bdf8",
 	wetLabel: "#94a3b8",
+	stair: "#94a3b8",
 };
 
 /**
@@ -108,6 +111,7 @@ export const PRINT_PALETTE: PlanPalette = {
 	riserFill: "#ffffff",
 	wet: "#374151",
 	wetLabel: "#374151",
+	stair: "#374151",
 };
 
 /**

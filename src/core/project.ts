@@ -11,6 +11,7 @@ import {
 	Project,
 	Riser,
 	SCHEMA_VERSION,
+	Stair,
 	type Vec2,
 	type Wall,
 	WetFixture,
@@ -82,6 +83,11 @@ export const WET_FIXTURE_SIZE: Record<WetFixture["kind"], { w: number; d: number
 
 export function createWetFixture(kind: WetFixture["kind"], at: Vec2): WetFixture {
 	return WetFixture.parse({ id: id("wet"), kind, at, ...WET_FIXTURE_SIZE[kind] });
+}
+
+/** Bieg wznoszący się wzdłuż +x od punktu `at`; resztę ustawia inspektor. */
+export function createStair(at: Vec2, rot = 0): Stair {
+	return Stair.parse({ id: id("str"), at, rot });
 }
 
 export function createBoard(levelId: string, at: Vec2, name = "Rozdzielnica"): Board {
@@ -206,7 +212,10 @@ export function levelBelow(p: Project, levelId: string): Level | undefined {
  * - v1 → v2: obwody dostają `kW` i `phase`,
  * - v2 → v3: kondygnacje dostają `wetFixtures` (wanny i brodziki do stref),
  * - v3 → v4: `rcd: boolean` znika na rzecz listy `rcds` i `circuit.rcdId`;
- *   dochodzi metryka dokumentu i numer obwodu.
+ *   dochodzi metryka dokumentu i numer obwodu,
+ * - v4 → v5: kondygnacje dostają `stairs`. Addytywna — ale numer i tak rośnie,
+ *   bo starsza aplikacja po cichu wycięłaby schody z pliku, a tak odmówi
+ *   otwarcia z komunikatem „zaktualizuj".
  *
  * Pierwsze dwie były czysto addytywne. Trzecia PRZEPISUJE dane: obwody
  * z `rcd: true` dostają jedną wspólną różnicówkę „RCD1" 30 mA typ A — tak
@@ -240,6 +249,9 @@ export function parseProject(data: unknown): Project {
 			`Plik zapisano nowszą wersją aplikacji (format ${raw.schemaVersion}, ta wersja obsługuje ${SCHEMA_VERSION}). Zaktualizuj Electric Planner — otwarcie tutaj skasowałoby dane, których ta wersja nie zna.`,
 		);
 	}
+	// v4 → v5 bez przepisywania danych: `.default([])` dopisuje puste `stairs`
+	if (raw?.schemaVersion === 4)
+		return Project.parse({ ...(data as object), schemaVersion: SCHEMA_VERSION });
 	if (raw?.schemaVersion !== SCHEMA_VERSION) {
 		throw new Error(
 			`Nieobsługiwana wersja pliku: ${raw?.schemaVersion} (obsługiwana: ${SCHEMA_VERSION}). Plik jest uszkodzony albo to nie jest zapis Electric Plannera.`,

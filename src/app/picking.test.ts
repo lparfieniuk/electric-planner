@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { anchorOnWall, boxPoint } from "@/core/boxes";
 import type { Level } from "@/core/model";
-import { createBox, createLevel, createMechanism, createOpening, createWall } from "@/core/project";
+import {
+	createBox,
+	createLevel,
+	createMechanism,
+	createOpening,
+	createStair,
+	createWall,
+} from "@/core/project";
 import { boxesInRect, draggedWall, grabWall, pick, selectAt } from "./picking";
 
 /** Ściana ukośna 3–4–5 — trafianie w pion i poziom przechodzi zbyt łatwo. */
@@ -32,6 +39,19 @@ describe("trafianie klikiem", () => {
 		const l = level();
 		l.openings.push(createOpening(wall.id, "door", 2.05, 0.9));
 		expect(pick(l, { x: 1.6, y: 2.8 }, 0.2)).toEqual({ kind: "wall", id: wall.id });
+	});
+
+	it("schody łapią się w obrysie biegu, ale ściana obok wygrywa", () => {
+		const l = level();
+		// bieg wzdłuż +x od (5, 1): obrys x 5..8,9 × y 0,55..1,45
+		const stair = createStair({ x: 5, y: 1 });
+		l.stairs.push(stair);
+		expect(pick(l, { x: 6, y: 1.2 }, 0.2)).toEqual({ kind: "stair", id: stair.id });
+		expect(pick(l, { x: 6, y: 1.6 }, 0.1)).toBeNull();
+		// ściana przechodzi przez obrys biegu — klik przy jej osi zaznacza ścianę
+		const across = createWall({ x: 6, y: 0 }, { x: 6, y: 2 });
+		l.walls.push(across);
+		expect(pick(l, { x: 6.05, y: 1 }, 0.1)).toEqual({ kind: "wall", id: across.id });
 	});
 
 	it("klik w pustkę nie zaznacza niczego", () => {

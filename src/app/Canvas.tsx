@@ -19,16 +19,18 @@ import {
 	createMechanism,
 	createOpening,
 	createRiser,
+	createStair,
 	createWetFixture,
 	riserPartnerLevel,
 } from "@/core/project";
 import { detectRooms, pointInPolygon } from "@/core/rooms";
 import { routeLevel } from "@/core/routing";
+import { stairOutline, stairRise, stairsOnPlan } from "@/core/stairs";
 import { calibrateUnderlay } from "@/core/underlay";
 import { formatLength } from "@/core/units";
 import { endpointFor, openingWidth } from "./drawing";
 import { boxesInRect, draggedWall, selectAt } from "./picking";
-import { renderPlan, toScreen } from "./plan-render";
+import { drawStair, renderPlan, toScreen } from "./plan-render";
 import { type Tool, useCurrentLevel, useLevelBelow, useStore, type View } from "./store";
 import {
 	boxFacing,
@@ -51,7 +53,7 @@ const OPENING_TOOLS: Tool[] = ["door", "window", "passage"];
 const isOpeningTool = (t: Tool): t is "door" | "window" | "passage" => OPENING_TOOLS.includes(t);
 
 /** Narzędzia punktowe — jeden klik stawia element, bez pending/łańcucha. */
-const PLACE_TOOLS: Tool[] = ["box", "luminaire", "board", "riser", "wet"];
+const PLACE_TOOLS: Tool[] = ["box", "luminaire", "board", "riser", "wet", "stair"];
 
 /** Piksel ekranu na punkt rzutu. Odwrotność `toScreen` z `plan-render.ts` —
  *  zostaje tutaj, bo potrzebuje jej tylko obsługa myszy, nie rysowanie. */
@@ -180,6 +182,7 @@ export function Canvas() {
 			...lvl.walls.flatMap((w) => [w.a, w.b]),
 			...lvl.luminaires.map((l) => l.at),
 			...lvl.wetFixtures.map((f) => f.at),
+			...lvl.stairs.flatMap(stairOutline),
 		];
 		// Pierwszy krok użytkownika to wgranie rzutu, a wtedy ścian jeszcze nie ma —
 		// bez tego „Dopasuj" nie robiło nic i podkład zostawał poza ekranem.
@@ -239,6 +242,7 @@ export function Canvas() {
 			segments: routes?.segs ?? null,
 			selection,
 			underlayDraft,
+			stairs: stairsOnPlan(doc, level.id),
 		});
 
 		if (dragged) {
@@ -311,6 +315,10 @@ export function Canvas() {
 					view.scale,
 					true,
 				);
+			if (tool === "stair") {
+				const ghost = createStair(cursor);
+				drawStair(ctx, { stair: ghost, rise: stairRise(doc, level.id, ghost) }, view, "own", true);
+			}
 			if (typed) {
 				const c = toScreen(cursor, view);
 				ctx.fillStyle = "#38bdf8";
@@ -497,6 +505,7 @@ export function Canvas() {
 				if (s.selection.kind === "board") s.removeBoard(s.selection.id);
 				if (s.selection.kind === "riser") s.removeRiser(s.selection.id);
 				if (s.selection.kind === "wet") s.removeWetFixture(s.selection.id);
+				if (s.selection.kind === "stair") s.removeStair(s.selection.id);
 				return;
 			}
 
@@ -614,6 +623,13 @@ export function Canvas() {
 			const fixture = createWetFixture("bathtub", snapped);
 			s.addWetFixture(fixture);
 			s.select({ kind: "wet", id: fixture.id });
+		}
+		// Klik stawia początek biegu (kółko osi); kierunek, szerokość i liczbę
+		// stopni przestawia inspektor — jak przy wannie.
+		if (s.tool === "stair") {
+			const stair = createStair(snapped);
+			s.addStair(stair);
+			s.select({ kind: "stair", id: stair.id });
 		}
 	};
 

@@ -33,6 +33,24 @@ function twoRooms(): Level {
 const spaceOf = (level: Level) => walkSpace(level, detectRooms(level.walls));
 
 describe("gdzie można stanąć", () => {
+	it("schody i otwór w stropie to przeszkoda: nie wejdzie się ani na bieg, ani w jego pobliże", () => {
+		const level = twoRooms();
+		// bieg wzdłuż górnej ściany lewego pokoju: x 0,5..3,5, y 0,1..1,0
+		const stair = [
+			{ x: 0.5, y: 0.1 },
+			{ x: 3.5, y: 0.1 },
+			{ x: 3.5, y: 1.0 },
+			{ x: 0.5, y: 1.0 },
+		];
+		const space = walkSpace(level, detectRooms(level.walls), [stair]);
+		expect(canStand({ x: 2, y: 0.6 }, space, R)).toBe(false);
+		expect(canStand({ x: 2, y: 1.3 }, space, R)).toBe(false);
+		// dość daleko od krawędzi biegu stoi się normalnie
+		expect(canStand({ x: 2, y: 2.2 }, space, R)).toBe(true);
+		// a bez schodów to samo miejsce przy krawędzi jest wolne
+		expect(canStand({ x: 2, y: 1.3 }, spaceOf(level), R)).toBe(true);
+	});
+
 	it("szyb na środku hali: z hali się do niego nie wejdzie, obok przejdzie", () => {
 		const level = createLevel("Parter", 0);
 		level.walls.push(

@@ -70,7 +70,15 @@ describe("projekt", () => {
 		// starszy nieznany numer to uszkodzony plik, nie prośba o aktualizację
 		expect(() => parseProject({ ...p, schemaVersion: 0 })).toThrow(/uszkodzony/i);
 		expect(parseProject(JSON.parse(JSON.stringify(p))).meta.name).toBe(p.meta.name);
-		expect(SCHEMA_VERSION).toBe(4);
+		expect(SCHEMA_VERSION).toBe(5);
+	});
+
+	it("migruje v4 → v5: kondygnacje dostają pustą listę schodów, wersja się podbija", () => {
+		const base = JSON.parse(JSON.stringify(createProject()));
+		for (const l of base.levels) delete l.stairs;
+		const up = parseProject({ ...base, schemaVersion: 4 });
+		expect(up.schemaVersion).toBe(SCHEMA_VERSION);
+		expect(up.levels[0].stairs).toEqual([]);
 	});
 
 	it("migruje v3 → v4: `rcd: true` staje się jedną wspólną różnicówką RCD1", () => {

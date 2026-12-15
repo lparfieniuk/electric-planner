@@ -4,9 +4,11 @@ import type { Label, Luminaire, Project } from "./model";
 import {
 	createBox,
 	createLevel,
+	createLuminaire,
 	createMechanism,
 	createProject,
 	createRiser,
+	createStair,
 	createWall,
 	createWetFixture,
 } from "./project";
@@ -519,5 +521,65 @@ describe("piony między kondygnacjami", () => {
 			(f) => f.rule === "puszka po zewnętrznej stronie muru",
 		);
 		expect(flagged).toEqual([]);
+	});
+
+	describe("schody", () => {
+		/** Parter z biegiem wzdłuż +x od (0,5; 0,5) i piętro +3,00. */
+		const withStair = () => {
+			const { p, level } = setup();
+			const upper = createLevel("Piętro", 3.0);
+			p.levels.push(upper);
+			const stair = { ...createStair({ x: 0.5, y: 0.5 }), steps: 12, going: 0.25 };
+			level.stairs.push(stair);
+			return { p, level, upper, stair };
+		};
+		const rules = (p: Project, id: string) =>
+			auditLevel(p, id)
+				.map((f) => f.rule)
+				.filter((r) => r.startsWith("schody"));
+		const switchBox = (group: string) => {
+			const box = createBox({ kind: "free", x: 0.3, y: 2 }, 1.05, [createMechanism("switch")]);
+			box.mechanisms[0].ctrlGroupId = group;
+			box.mechanisms[0].variant = "schodowy";
+			return box;
+		};
+
+		it("bieg bez światła i bez kondygnacji wyżej", () => {
+			const { p, level, upper } = withStair();
+			expect(rules(p, level.id)).toEqual(["schody bez oświetlenia"]);
+			p.levels = p.levels.filter((l) => l.id !== upper.id);
+			expect(rules(p, level.id)).toEqual(["schody donikąd"]);
+		});
+
+		it("światło nad biegiem włączane tylko z dołu dostaje podpowiedź; z dołu i z góry — nie", () => {
+			const { p, level, upper } = withStair();
+			// oprawa pod stropem piętra, nad otworem
+			const lum = createLuminaire({ x: 2, y: 0.5 });
+			lum.ctrlGroupId = "g";
+			upper.luminaires.push(lum);
+			level.boxes.push(switchBox("g"));
+			expect(rules(p, level.id)).toEqual(["schody sterowane z jednego końca"]);
+			upper.boxes.push(switchBox("g"));
+			expect(rules(p, level.id)).toEqual([]);
+		});
+
+		it("grupa z łącznikiem na dole i lampą na górze nie jest grupą bez światła", () => {
+			const { p, level, upper } = withStair();
+			level.boxes.push(switchBox("g"));
+			const rule = (id: string) =>
+				auditLevel(p, id).filter((f) => f.rule === "grupa bez światła" && f.message.includes("„g"));
+			p.ctrlGroups.push({ id: "g", name: "g", color: "#fff" });
+			expect(rule(level.id)).toHaveLength(1);
+			const lum = createLuminaire({ x: 2, y: 0.5 });
+			lum.ctrlGroupId = "g";
+			upper.luminaires.push(lum);
+			expect(rule(level.id)).toEqual([]);
+		});
+
+		it("oprawa daleko od biegu nie liczy się jako światło schodów", () => {
+			const { p, level } = withStair();
+			level.luminaires.push(createLuminaire({ x: 3, y: 2.5 }));
+			expect(rules(p, level.id)).toEqual(["schody bez oświetlenia"]);
+		});
 	});
 });

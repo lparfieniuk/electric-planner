@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const Vec2 = z.object({ x: z.number(), y: z.number() });
 
@@ -147,6 +147,32 @@ export const WetFixture = z.object({
 	rot: z.number().default(0),
 });
 
+/**
+ * Bieg schodowy prosty. Należy do kondygnacji, z której WYCHODZI, i prowadzi na
+ * najbliższą kondygnację wyżej — dzięki temu nie trzyma identyfikatora innej
+ * kondygnacji, który po jej usunięciu wisiałby w próżni. Wysokość podniesienia
+ * nie jest zapisywana: to różnica rzędnych podzielona przez `steps`, więc zmiana
+ * rzędnej piętra nie rozjeżdża się ze schodami.
+ *
+ * Schodów zabiegowych, dwubiegowych i spoczników model nie ma (`kind` zostawia
+ * na nie miejsce); w instalacji elektrycznej liczy się, gdzie jest bieg i skąd
+ * się włącza nad nim światło, a nie kształt policzka.
+ */
+export const Stair = z.object({
+	id: z.string(),
+	kind: z.enum(["straight"]).default("straight"),
+	/** Środek krawędzi pierwszego stopnia — tu zaczyna się wznoszenie [m]. */
+	at: Vec2,
+	/** Kierunek wznoszenia [°]: 0 = wzdłuż +x, dodatni w stronę osi Y (jak wanna). */
+	rot: z.number().default(0),
+	/** Szerokość biegu [m]. */
+	width: z.number().positive().default(0.9),
+	/** Liczba podniesień — stopni na całą różnicę rzędnych. */
+	steps: z.number().int().min(2).default(16),
+	/** Głębokość stopnia (szerokość w rzucie) [m]. */
+	going: z.number().positive().default(0.26),
+});
+
 export const Level = z.object({
 	id: z.string(),
 	name: z.string(),
@@ -162,6 +188,7 @@ export const Level = z.object({
 	luminaires: z.array(Luminaire).default([]),
 	labels: z.array(Label).default([]),
 	wetFixtures: z.array(WetFixture).default([]),
+	stairs: z.array(Stair).default([]),
 	underlays: z.array(Underlay).default([]),
 });
 
@@ -300,6 +327,7 @@ export type CtrlGroup = z.infer<typeof CtrlGroup>;
 export type Underlay = z.infer<typeof Underlay>;
 export type Label = z.infer<typeof Label>;
 export type WetFixture = z.infer<typeof WetFixture>;
+export type Stair = z.infer<typeof Stair>;
 export type Level = z.infer<typeof Level>;
 export type Circuit = z.infer<typeof Circuit>;
 export type Rcd = z.infer<typeof Rcd>;

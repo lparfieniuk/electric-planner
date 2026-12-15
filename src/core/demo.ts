@@ -7,8 +7,10 @@
  * kondygnacje, bo kondygnacja jest w modelu od początku (zasada 2) — przykład
  * z jedną nie pokazywał tego wcale.
  *
- * Schodów model nie ma — nie niosą żadnej reguły elektrycznej; pion P1 stoi
- * tam, gdzie wychodziłyby na korytarz piętra.
+ * Schody: bieg prosty wzdłuż górnego muru parteru, 16 stopni po 18,75 cm,
+ * wychodzi na korytarz piętra. Światło nad otworem włącza się łącznikami
+ * schodowymi z dołu i z góry biegu. Pod pierwszym stopniem, w narożniku,
+ * stoją rozdzielnica i pion P1 na górę.
  *
  * Rzut jest wymyślony, ale ma być POPRAWNY: obrys się domyka, gniazdo
  * w łazience stoi poza strefą 2, grupa dwupunktowa ma dwa łączniki schodowe,
@@ -33,6 +35,7 @@ import {
 	createOpening,
 	createProject,
 	createRiser,
+	createStair,
 	createWall,
 	createWetFixture,
 } from "./project";
@@ -43,6 +46,21 @@ const INNER = 0.12;
 
 /** Rzędna piętra: 2,70 m kondygnacji + 30 cm stropu. */
 const UPPER_ELEVATION = 3.0;
+
+/**
+ * Bieg schodowy: przy licu górnego muru, od kieszeni w lewym narożniku do
+ * ścianki łazienki. 16 × 187,5 mm / 250 mm → 15 stopni w rzucie = 3,75 m,
+ * koniec na x 4,775 — 16 cm przed licem ścianki łazienki (x 4,94).
+ */
+const STAIR = {
+	at: { x: 1.025, y: OUTER / 2 + 0.45 },
+	width: 0.9,
+	steps: 16,
+	going: 0.25,
+};
+
+/** Ścianka korytarza na piętrze — korytarz musi zmieścić otwór i przejście obok. */
+const HALL_Y = 2.6;
 
 /** Obrys 8 × 6 m — ten sam na obu kondygnacjach, każda ma własne ściany. */
 function outline(level: Level) {
@@ -77,15 +95,17 @@ export function createDemoProject(): Project {
 	project.docInfo.mainProtection = "C25/3";
 	const level = project.levels[0];
 
-	// obrys 8 × 6 m + ścianki łazienki w rogu (5..8 × 0..2,4)
-	const { top, right, bottom, left } = outline(level);
+	// obrys 8 × 6 m + ścianki łazienki w rogu (5..8 × 0..2,4); górny mur
+	// zajmują schody, więc nic na nim nie wisi
+	const { right, bottom, left } = outline(level);
 	// ścianki dobijają do LICA muru zewnętrznego, tak jak rysuje je człowiek
 	const bathLeft = createWall({ x: 5, y: OUTER / 2 }, { x: 5, y: 2.4 }, INNER);
 	const bathBottom = createWall({ x: 5, y: 2.4 }, { x: 8 - OUTER / 2, y: 2.4 }, INNER);
 	level.walls.push(bathLeft, bathBottom);
 
 	level.openings.push(
-		createOpening(top.id, "door", 1.2, 0.9), // wejście
+		// wejście w lewym murze (y 1,2..2,1) — górny mur zajmują schody
+		createOpening(left.id, "door", 3.9, 0.9),
 		createOpening(bottom.id, "window", 2.0, 1.6), // okno pokoju
 		createOpening(left.id, "window", 2.2, 1.2), // okno kuchni
 		createOpening(bathLeft.id, "door", 1.4, 0.8), // drzwi do łazienki
@@ -99,8 +119,9 @@ export function createDemoProject(): Project {
 		{ id: "lab-lazienka", at: { x: 6.5, y: 1.2 }, text: "ŁAZIENKA" },
 	);
 
-	// rozdzielnica przy wejściu
-	project.boards.push(createBoard(level.id, { x: 0.6, y: 0.6 }, "RG"));
+	// schody na piętro; rozdzielnica i pion w kieszeni u stóp biegu
+	level.stairs.push({ ...createStair(STAIR.at), ...STAIR });
+	project.boards.push(createBoard(level.id, { x: 0.7, y: 0.3 }, "RG"));
 
 	// różnicówka 30 mA typ A na kondygnację — wymagana w łazience, zalecana
 	// wszędzie; osobna na piętro, żeby upływ na górze nie gasił parteru. Obwody
@@ -136,7 +157,7 @@ export function createDemoProject(): Project {
 		wallBox(bottom, 1.0, 1, 0.3, ["socket", "socket"]),
 		wallBox(bottom, 5.6, 1, 0.3, ["socket"]),
 		wallBox(left, 1.5, 1, 1.1, ["socket", "socket"]), // nad blatem
-		wallBox(top, 3.2, 1, 0.3, ["socket"]),
+		wallBox(bathBottom, 1.5, 1, 0.3, ["socket"]), // pod ścianką łazienki
 		wallBox(right, 4.4, 1, 0.3, ["socket", "data"]),
 	];
 	for (const box of boxes) for (const m of box.mechanisms) m.circuitId = sockets.id;
@@ -147,7 +168,7 @@ export function createDemoProject(): Project {
 	for (const m of bathSocket.mechanisms) m.circuitId = bathroom.id;
 
 	// grupa dwupunktowa: przy wejściu i przy przejściu do kuchni — dwa schodowe
-	const sw1 = wallBox(top, 2.3, 1, 1.05, ["switch"]);
+	const sw1 = wallBox(left, 3.6, 1, 1.05, ["switch"]); // obok drzwi wejściowych
 	// off 4.2 od punktu A dolnej ściany: okno zajmuje 2,0–3,6, więc łącznik
 	// musi stanąć za jego krawędzią, inaczej puszka wypada w świetle otworu
 	const sw2 = wallBox(bottom, 4.2, 1, 1.05, ["switch"]);
@@ -184,7 +205,7 @@ export function createDemoProject(): Project {
 	tub.rot = 90;
 	level.wetFixtures.push(tub);
 
-	addUpperFloor(project);
+	addUpperFloor(project, left);
 	return project;
 }
 
@@ -194,15 +215,17 @@ export function createDemoProject(): Project {
  * „brak pionu", a trasowanie nie ma którędy zejść do rozdzielnicy.
  * Obwody piętra na L2/L3, żeby bilans faz miał co pokazać.
  */
-function addUpperFloor(project: Project) {
+function addUpperFloor(project: Project, groundLeft: Wall) {
 	const ground = project.levels[0];
 	const level = createLevel("Piętro", UPPER_ELEVATION);
 	project.levels.push(level);
 
 	const { top, right, bottom, left } = outline(level);
-	// korytarz 0..1,8 m; ścianka między pokojami dobija do osi ścianki korytarza
-	const hall = createWall({ x: OUTER / 2, y: 1.8 }, { x: 8 - OUTER / 2, y: 1.8 }, INNER);
-	const split = createWall({ x: 4.5, y: 1.8 }, { x: 4.5, y: 6 - OUTER / 2 }, INNER);
+	// korytarz 0..2,6 m: otwór schodów 0,9 m przy murze i ~1,5 m przejścia obok
+	// (podpis pomieszczenia siada w jego środku — węższy wchodził na otwór);
+	// ścianka między pokojami dobija do osi ścianki korytarza
+	const hall = createWall({ x: OUTER / 2, y: HALL_Y }, { x: 8 - OUTER / 2, y: HALL_Y }, INNER);
+	const split = createWall({ x: 4.5, y: HALL_Y }, { x: 4.5, y: 6 - OUTER / 2 }, INNER);
 	level.walls.push(hall, split);
 
 	level.openings.push(
@@ -210,17 +233,17 @@ function addUpperFloor(project: Project) {
 		createOpening(hall.id, "door", 5.5, 0.8), // do gabinetu
 		createOpening(bottom.id, "window", 5.2, 1.6), // okno sypialni
 		createOpening(bottom.id, "window", 1.0, 1.4), // okno gabinetu
-		createOpening(top.id, "window", 5.0, 1.2), // okno korytarza
+		createOpening(top.id, "window", 5.6, 1.2), // okno korytarza, za wyjściem ze schodów
 	);
 
 	level.labels.push(
-		{ id: "lab-korytarz", at: { x: 6.0, y: 0.9 }, text: "KORYTARZ" },
-		{ id: "lab-sypialnia", at: { x: 2.25, y: 2.8 }, text: "SYPIALNIA" },
-		{ id: "lab-gabinet", at: { x: 6.25, y: 2.8 }, text: "GABINET" },
+		{ id: "lab-korytarz", at: { x: 6.4, y: 1.0 }, text: "KORYTARZ" },
+		{ id: "lab-sypialnia", at: { x: 2.25, y: 4.2 }, text: "SYPIALNIA" },
+		{ id: "lab-gabinet", at: { x: 6.25, y: 4.2 }, text: "GABINET" },
 	);
 
-	// pion kablowy obok rozdzielnicy: z parteru do korytarza piętra
-	const riser = createRiser({ x: 0.6, y: 1.3 }, ground.id);
+	// pion kablowy w narożniku obok rozdzielnicy: z parteru do korytarza piętra
+	const riser = createRiser({ x: 0.3, y: 0.3 }, ground.id);
 	riser.levelIds.push(level.id);
 	riser.label = "P1";
 	project.risers.push(riser);
@@ -247,14 +270,14 @@ function addUpperFloor(project: Project) {
 	project.circuits.push(sockets, lights);
 
 	const groups = {
-		hall: { id: "g-korytarz", name: "KORYTARZ", color: "#a78bfa" },
+		hall: { id: "g-schody", name: "SCHODY", color: "#a78bfa" },
 		bed: { id: "g-sypialnia", name: "SYPIALNIA", color: "#34d399" },
 		study: { id: "g-gabinet", name: "GABINET", color: "#f472b6" },
 	};
 	project.ctrlGroups.push(groups.hall, groups.bed, groups.study);
 
 	const boxes = [
-		wallBox(top, 2.0, 1, 0.3, ["socket"]), // korytarz
+		wallBox(top, 7.0, 1, 0.3, ["socket"]), // korytarz, poza otworem schodów
 		wallBox(left, 0.8, 1, 0.3, ["socket", "socket"]), // przy łóżku
 		wallBox(left, 2.8, 1, 0.3, ["socket", "socket"]), // przy łóżku
 		wallBox(split, 2.5, 1, 0.3, ["socket", "tv"]), // naprzeciw łóżka
@@ -265,9 +288,10 @@ function addUpperFloor(project: Project) {
 	// jednym obwodem, inaczej audyt liczy je jako punkty bez obwodu
 	for (const box of boxes) for (const m of box.mechanisms) m.circuitId = sockets.id;
 
-	// łączniki przy drzwiach, po stronie klamki; w korytarzu przy wejściu pionu
+	// łączniki przy drzwiach, po stronie klamki; światło schodów i korytarza
+	// z góry biegu (tu) i z dołu (parter) — układ schodowy
 	const switches = [
-		[wallBox(left, 5.0, 1, 1.05, ["switch"]), groups.hall.id],
+		[wallBox(top, 5.1, 1, 1.05, ["switch"]), groups.hall.id],
 		[wallBox(hall, 2.1, 1, 1.05, ["switch"]), groups.bed.id],
 		[wallBox(hall, 5.1, 1, 1.05, ["switch"]), groups.study.id],
 	] as const;
@@ -279,10 +303,24 @@ function addUpperFloor(project: Project) {
 
 	level.boxes.push(...boxes, ...switches.map(([box]) => box));
 
+	// drugi koniec układu schodowego: u stóp biegu na parterze. Obwód piętra,
+	// bo lampy są na piętrze — przewód schodzi pionem P1 obok.
+	const bottomSwitch = wallBox(groundLeft, 5.2, 1, 1.05, ["switch"]);
+	ground.boxes.push(bottomSwitch);
+	for (const box of [bottomSwitch, switches[0][0]])
+		for (const m of box.mechanisms) {
+			m.variant = "schodowy";
+			m.ctrlGroupId = groups.hall.id;
+			m.circuitId = lights.id;
+		}
+
 	for (const [at, group] of [
-		[{ x: 2.5, y: 0.9 }, groups.hall.id],
-		[{ x: 2.25, y: 3.0 }, groups.bed.id],
-		[{ x: 6.25, y: 3.0 }, groups.study.id],
+		[{ x: 2.4, y: 0.575 }, groups.hall.id], // nad otworem schodów
+		[{ x: 6.4, y: 1.6 }, groups.hall.id],
+		// lampy między drzwiami a podpisem pomieszczenia — przewód od łącznika
+		// nie przecina wtedy nazwy i powierzchni
+		[{ x: 2.25, y: 3.4 }, groups.bed.id],
+		[{ x: 6.25, y: 3.4 }, groups.study.id],
 	] as const) {
 		const lum = createLuminaire(at);
 		lum.ctrlGroupId = group;

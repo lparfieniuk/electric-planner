@@ -1,13 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { auditLevel } from "./audit";
+import { boxPoint } from "./boxes";
 import { createDemoProject } from "./demo";
 import { parseProject } from "./project";
 import { detectRooms } from "./rooms";
 import { routeLevel } from "./routing";
+import { onStair, stairRise } from "./stairs";
 
 describe("przykładowy projekt", () => {
 	const project = createDemoProject();
 	const level = project.levels[0];
+
+	it("schody z parteru na piętro: stopień 18,75 cm, światło nad nimi włączane z obu końców", () => {
+		const [ground, upper] = project.levels;
+		expect(ground.stairs).toHaveLength(1);
+		const stair = ground.stairs[0];
+		expect(stairRise(project, ground.id, stair)).toBeCloseTo(0.1875);
+		for (const l of project.levels)
+			expect(auditLevel(project, l.id).filter((f) => f.rule.startsWith("schody"))).toEqual([]);
+		// pod biegiem na parterze i nad otworem na piętrze nie wisi żadna puszka
+		for (const l of [ground, upper])
+			for (const box of l.boxes) {
+				const at = boxPoint(box, l.walls);
+				expect(at && onStair(at, stair)).toBe(false);
+			}
+		// nad otworem wisi tylko lampa schodów
+		expect(upper.luminaires.filter((x) => onStair(x.at, stair)).map((x) => x.ctrlGroupId)).toEqual([
+			"g-schody",
+		]);
+	});
 
 	it("przechodzi walidację schematu — to ma być prawdziwy plik, nie atrapa", () => {
 		expect(() => parseProject(JSON.parse(JSON.stringify(project)))).not.toThrow();

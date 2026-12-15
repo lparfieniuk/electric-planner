@@ -14,11 +14,13 @@ import {
 	MechanismKind,
 	type Opening,
 	type Riser,
+	type Stair,
 	type Wall,
 	type WetFixture,
 } from "@/core/model";
 import { MIN_OPENING_WIDTH, OPENING_LABELS } from "@/core/openings";
 import { createMechanism, WET_FIXTURE_SIZE } from "@/core/project";
+import { levelAbove, stairCaption, stairLength, stairRise } from "@/core/stairs";
 import { formatMm, parseLength } from "@/core/units";
 import { useCurrentLevel, useStore } from "./store";
 
@@ -485,6 +487,52 @@ function RiserInspector({ riser }: { riser: Riser }) {
 	);
 }
 
+function StairInspector({ stair }: { stair: Stair }) {
+	const { updateStair, removeStair } = useStore.getState();
+	const doc = useStore((s) => s.doc);
+	const levelId = useStore((s) => s.levelId);
+	const rise = stairRise(doc, levelId, stair);
+	const above = levelAbove(doc, levelId);
+	const num = (key: "width" | "going" | "steps" | "rot", label: string, step: string) => (
+		<div className={row} key={key}>
+			<span className={caption}>{label}</span>
+			<input
+				type="number"
+				aria-label={label}
+				step={step}
+				className={field}
+				key={`stair-${stair.id}-${key}-${stair[key]}`}
+				defaultValue={stair[key]}
+				onBlur={(e) => {
+					const v = Number(e.target.value);
+					if (!Number.isFinite(v)) return;
+					if (key === "steps" && (!Number.isInteger(v) || v < 2)) return;
+					if (key !== "rot" && v <= 0) return;
+					updateStair(stair.id, { [key]: v });
+				}}
+			/>
+		</div>
+	);
+	return (
+		<>
+			{num("steps", "Liczba stopni", "1")}
+			{num("going", "Głębokość stopnia [m]", "0.01")}
+			{num("width", "Szerokość biegu [m]", "0.05")}
+			{num("rot", "Kierunek wznoszenia [°]", "90")}
+			<p className="text-[11px] text-slate-400 leading-snug">
+				{above
+					? `${stairCaption(stair, rise)} mm · bieg ${stairLength(stair).toFixed(2)} m · na „${above.name}"`
+					: "Nad tą kondygnacją nie ma kolejnej — schody prowadzą donikąd."}
+			</p>
+			<p className="text-[11px] text-slate-500 leading-snug">
+				Wysokość stopnia to różnica rzędnych przez liczbę stopni. Na kondygnacji wyżej bieg rysuje
+				się sam, jako otwór w stropie.
+			</p>
+			<DeleteButton label="Usuń schody" onClick={() => removeStair(stair.id)} />
+		</>
+	);
+}
+
 function WetFixtureInspector({ fixture }: { fixture: WetFixture }) {
 	const { updateWetFixture, removeWetFixture } = useStore.getState();
 	const num = (key: "w" | "d" | "rot", label: string, step: string) => (
@@ -643,7 +691,9 @@ export function Inspector() {
 		selection.kind === "luminaire" ? level.luminaires.find((x) => x.id === selection.id) : null;
 	const fixture =
 		selection.kind === "wet" ? level.wetFixtures.find((f) => f.id === selection.id) : null;
-	if (!wall && !opening && !box && !luminaire && !board && !riser && !fixture) return null;
+	const stair = selection.kind === "stair" ? level.stairs.find((x) => x.id === selection.id) : null;
+	if (!wall && !opening && !box && !luminaire && !board && !riser && !fixture && !stair)
+		return null;
 
 	const title = wall
 		? "Ściana"
@@ -657,9 +707,11 @@ export function Inspector() {
 						? "Rozdzielnica"
 						: riser
 							? "Pion"
-							: fixture?.kind === "shower"
-								? "Brodzik"
-								: "Wanna";
+							: stair
+								? "Schody"
+								: fixture?.kind === "shower"
+									? "Brodzik"
+									: "Wanna";
 	return (
 		<div className="flex flex-col gap-1.5 rounded border border-slate-700 p-2">
 			<div className="text-slate-400 text-xs uppercase tracking-wide">{title}</div>
@@ -675,6 +727,7 @@ export function Inspector() {
 			{board && <BoardInspector board={board} />}
 			{riser && <RiserInspector riser={riser} />}
 			{fixture && <WetFixtureInspector fixture={fixture} />}
+			{stair && <StairInspector stair={stair} />}
 		</div>
 	);
 }

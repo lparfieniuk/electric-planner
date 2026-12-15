@@ -27,7 +27,7 @@ import { PointerLockControls } from "three/examples/jsm/controls/PointerLockCont
 import { auditLevel } from "@/core/audit";
 import { MECHANISM_LABELS } from "@/core/boxes";
 import { circuitColor } from "@/core/circuits";
-import type { Level, MechanismKind, Wall } from "@/core/model";
+import type { Level, MechanismKind, Vec2, Wall } from "@/core/model";
 import {
 	type Fixture3d,
 	fixturePoints3d,
@@ -41,6 +41,14 @@ import {
 } from "@/core/model3d";
 import { createBox, createMechanism } from "@/core/project";
 import { detectRooms, type Room } from "@/core/rooms";
+import {
+	type PlacedStair,
+	stairBlocks,
+	stairLength,
+	stairOutline,
+	stairPoint,
+	stairsOnPlan,
+} from "@/core/stairs";
 import { BODY_RADIUS, facingFrom, startPoint, walkSpace, walkTo } from "@/core/walk";
 import { useStore } from "./store";
 import {
@@ -67,6 +75,8 @@ const C = {
 	audit: "#ef4444",
 	guide: "#64748b",
 	guideNear: "#38bdf8",
+	stair: "#d6c7b0",
+	stairwell: "#020617",
 };
 
 /** Promień kulki osprzętu [m] w widoku uproszczonym. */
@@ -582,11 +592,19 @@ const WALK_SPEED = 2.4;
  * `moveForward`/`moveRight`, bo te przesuwają kamerę wprost i nie znają ścian;
  * kierunek bierzemy z kamery, a krok liczy `walkTo`.
  */
-function Walkthrough({ level, rooms }: { level: Level; rooms: Room[] }) {
+function Walkthrough({
+	level,
+	rooms,
+	obstacles,
+}: {
+	level: Level;
+	rooms: Room[];
+	obstacles: Vec2[][];
+}) {
 	const { camera, gl } = useThree();
 	const controls = useRef<PointerLockControls | null>(null);
 	const keys = useRef(new Set<string>());
-	const space = useMemo(() => walkSpace(level, rooms), [level, rooms]);
+	const space = useMemo(() => walkSpace(level, rooms, obstacles), [level, rooms, obstacles]);
 
 	useEffect(() => {
 		const start = startPoint(space, BODY_RADIUS);
@@ -671,6 +689,50 @@ function Walkthrough({ level, rooms }: { level: Level; rooms: Room[] }) {
 	return null;
 }
 
+/**
+ * Schody: na kondygnacji, z której wychodzą — masywne stopnie od posadzki,
+ * ostatni tuż pod posadzką piętra; na kondygnacji wyżej — ciemny otwór
+ * w stropie. Bieg bez wysokości (brak kondygnacji wyżej) nie ma bryły.
+ */
+function Stairs3d({ own, arriving }: { own: PlacedStair[]; arriving: PlacedStair[] }) {
+	return (
+		<group>
+			{own.flatMap(({ stair, rise }) =>
+				rise === null
+					? []
+					: stairBlocks(stair, rise).map((b, i) => (
+							<mesh
+								// stopnie są pochodną biegu; indeks jest stabilny w obrębie biegu
+								key={`${stair.id}-${i}`}
+								position={[b.center.x, b.height / 2, b.center.y]}
+								rotation={[0, -b.rotRad, 0]}
+								castShadow
+								receiveShadow
+							>
+								<boxGeometry args={[b.length, b.height, b.width]} />
+								<meshStandardMaterial color={C.stair} roughness={0.8} />
+							</mesh>
+						)),
+			)}
+			{arriving.map(({ stair }) => {
+				const c = stairPoint(stair, stairLength(stair) / 2);
+				return (
+					<group
+						key={stair.id}
+						position={[c.x, 0.005, c.y]}
+						rotation={[0, (-stair.rot * Math.PI) / 180, 0]}
+					>
+						<mesh rotation={[-Math.PI / 2, 0, 0]}>
+							<planeGeometry args={[stairLength(stair), stair.width]} />
+							<meshBasicMaterial color={C.stairwell} />
+						</mesh>
+					</group>
+				);
+			})}
+		</group>
+	);
+}
+
 /** Podłoga kondygnacji — bez niej budynek wisi w pustce i nie widać poziomu 0. */
 function Floor({ level }: { level: Level }) {
 	const b = useMemo(() => levelBounds(level), [level]);
@@ -704,6 +766,11 @@ export function Scene3d({ level }: { level: Level }) {
 	const placing = tool === "box" && !inside;
 	const [showAudit, setShowAudit] = useState(true);
 	const doc = useStore((s) => s.doc);
+	const stairs = useMemo(() => stairsOnPlan(doc, level.id), [doc, level.id]);
+	const obstacles = useMemo(
+		() => [...stairs.own, ...stairs.arriving].map(({ stair }) => stairOutline(stair)),
+		[stairs],
+	);
 	/**
 	 * Uwagi audytu przypięte do konkretnego punktu, o randze `err` albo `warn`.
 	 *
@@ -801,6 +868,7 @@ export function Scene3d({ level }: { level: Level }) {
 					onHover={(hit) => setGhost(placing && hit ? toGhost(hit.wallId, hit.point) : null)}
 				/>
 				<Openings level={level} />
+				<Stairs3d own={stairs.own} arriving={stairs.arriving} />
 				<Fixtures
 					level={level}
 					selectedId={selection?.id}
@@ -821,7 +889,7 @@ export function Scene3d({ level }: { level: Level }) {
 					</>
 				) : null}
 				{inside ? (
-					<Walkthrough level={level} rooms={rooms} />
+					<Walkthrough level={level} rooms={rooms} obstacles={obstacles} />
 				) : (
 					<Orbit
 						target={[bounds.center.x, level.height / 2, bounds.center.y]}

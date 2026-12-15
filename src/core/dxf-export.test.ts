@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { parseDxf } from "./dxf";
 import { asciiFold, DXF_LAYERS, levelToDxf } from "./dxf-export";
-import { createBox, createMechanism, createProject, createWall, createWetFixture } from "./project";
+import {
+	createBox,
+	createLevel,
+	createMechanism,
+	createProject,
+	createStair,
+	createWall,
+	createWetFixture,
+} from "./project";
 
 const sample = () => {
 	const p = createProject();
@@ -56,6 +64,21 @@ describe("eksport DXF", () => {
 		for (const layer of [DXF_LAYERS.walls, DXF_LAYERS.boxes, DXF_LAYERS.luminaires, DXF_LAYERS.wet])
 			expect(dxf).toContain(layer);
 		expect(dxf.trimEnd().endsWith("EOF")).toBe(true);
+	});
+
+	it("schody: bieg na swojej kondygnacji z opisem, na piętrze obrys otworu", () => {
+		const { p, level } = sample();
+		const upper = createLevel("Piętro", 3.0);
+		p.levels.push(upper);
+		level.stairs.push({ ...createStair({ x: 0.5, y: 0.5 }), steps: 16 });
+		const own = levelToDxf(p, level);
+		expect(own).toContain(DXF_LAYERS.stairs);
+		// 3,00 m / 16 = 187,5 mm → 188 po zaokrągleniu
+		expect(own).toContain("16 x 188 / 260");
+		// otwór na piętrze: cztery boki obrysu, bez opisu
+		const up = levelToDxf(p, upper).split("\r\n");
+		const stairLines = up.filter((l, i) => l === DXF_LAYERS.stairs && up[i - 1] === "8");
+		expect(stairLines).toHaveLength(4);
 	});
 
 	it("polskie znaki w opisach schodzą do ASCII — R12 nie gwarantuje UTF-8", () => {

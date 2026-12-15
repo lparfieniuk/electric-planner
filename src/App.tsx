@@ -7,6 +7,7 @@ import {
 	Eye,
 	EyeOff,
 	FileUp,
+	Footprints,
 	Image as ImageIcon,
 	Layers,
 	Lightbulb,
@@ -66,6 +67,7 @@ const TOOLS: { id: Tool; label: string; Icon: LucideIcon }[] = [
 	{ id: "board", label: "Rozdzielnica", Icon: PanelTop },
 	{ id: "riser", label: "Pion", Icon: ArrowUpDown },
 	{ id: "wet", label: "Wanna", Icon: Bath },
+	{ id: "stair", label: "Schody", Icon: Footprints },
 	{ id: "measure", label: "Miarka", Icon: Ruler },
 	{ id: "calib", label: "Kalibracja", Icon: Ruler },
 ];

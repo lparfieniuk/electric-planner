@@ -4,6 +4,17 @@ All notable changes to this project. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Stairs: straight flights in the model (file format v5, older files migrate), drawn per PN-B-01025 with a cut line, a floor opening on the storey above, steps in 3D, DXF layer `SCHODY`, a tool and an inspector.
+- Audit: stairs without a level above, without a light, or with the light switched from one end only.
+- Demo: stairs from the ground floor to the upper hallway with two-way switching.
+
+### Fixed
+- Audit: a control group with its switch on one storey and its lamp on another is no longer reported as a group without a light.
+- DXF export: the multiplication sign no longer turns into `?`.
+
 ## [0.1.0] — 2026-12-15
 
 First public release.

@@ -23,6 +23,7 @@ import type {
 	Project,
 	Rcd,
 	Riser,
+	Stair,
 	Underlay,
 	Vec2,
 	Wall,
@@ -49,12 +50,13 @@ export type Tool =
 	| "board"
 	| "riser"
 	| "wet"
+	| "stair"
 	| "measure"
 	| "calib";
 
 /** Zaznaczenie: jeden element, bo inspektor pokazuje jeden zestaw pól. */
 export type Selection = {
-	kind: "wall" | "opening" | "box" | "luminaire" | "board" | "riser" | "wet";
+	kind: "wall" | "opening" | "box" | "luminaire" | "board" | "riser" | "wet" | "stair";
 	id: string;
 } | null;
 
@@ -148,6 +150,9 @@ type Actions = {
 	addWetFixture: (fixture: WetFixture) => void;
 	updateWetFixture: (fixtureId: string, patch: Partial<WetFixture>) => void;
 	removeWetFixture: (fixtureId: string) => void;
+	addStair: (stair: Stair) => void;
+	updateStair: (stairId: string, patch: Partial<Stair>) => void;
+	removeStair: (stairId: string) => void;
 	addRiser: (riser: Riser) => void;
 	updateRiser: (riserId: string, patch: Partial<Riser>) => void;
 	removeRiser: (riserId: string) => void;
@@ -425,6 +430,25 @@ export const useStore = create<State & Actions>()((set, get) => {
 			edit((d) => {
 				const l = level(d);
 				if (l) l.wetFixtures = l.wetFixtures.filter((x) => x.id !== fixtureId);
+			});
+			set({ selection: null });
+		},
+
+		addStair: (stair) =>
+			edit((d) => {
+				level(d)?.stairs.push(stair);
+			}),
+
+		updateStair: (stairId, patch) =>
+			edit((d) => {
+				const st = level(d)?.stairs.find((x) => x.id === stairId);
+				if (st) Object.assign(st, patch);
+			}),
+
+		removeStair: (stairId) => {
+			edit((d) => {
+				const l = level(d);
+				if (l) l.stairs = l.stairs.filter((x) => x.id !== stairId);
 			});
 			set({ selection: null });
 		},

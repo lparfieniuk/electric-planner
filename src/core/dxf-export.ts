@@ -14,12 +14,14 @@ import type { Level, Project, Vec2 } from "./model";
 import { openingSegment } from "./openings";
 
 /** Warstwy DXF — nazwy bez polskich znaków, bo R12 nie gwarantuje UTF-8. */
+import { stairCaption, stairLength, stairOutline, stairPoint, stairsOnPlan } from "./stairs";
 export const DXF_LAYERS = {
 	walls: "SCIANY",
 	openings: "OTWORY",
 	boxes: "OSPRZET",
 	luminaires: "OPRAWY",
 	wet: "STREFY",
+	stairs: "SCHODY",
 	labels: "OPISY",
 } as const;
 
@@ -76,6 +78,8 @@ const FOLD: Record<string, string> = {
 	Ś: "S",
 	Ź: "Z",
 	Ż: "Z",
+	// opis biegu „16 × 188 / 260" i przekroje „YDY 3×2,5" — bez tego znak zapytania
+	"×": "x",
 };
 
 export const asciiFold = (s: string): string => s.replace(/[^\x20-\x7E]/g, (ch) => FOLD[ch] ?? "?");
@@ -157,6 +161,31 @@ export function levelToDxf(project: Project, level: Level): string {
 		const corners = rectCorners(f.at, f.w, f.d, f.rot);
 		for (let i = 0; i < corners.length; i++)
 			line(out, DXF_LAYERS.wet, corners[i], corners[(i + 1) % corners.length]);
+	}
+
+	// Schody jako geometria: obrys, krawędzie stopni, oś biegu i opis. Bez linii
+	// cięcia — ta jest konwencją rysunku, a DXF idzie do dalszej obróbki w CAD.
+	// Bieg z dołu wychodzi tu tylko obrysem otworu w stropie.
+	const { own, arriving } = stairsOnPlan(project, level.id);
+	for (const { stair, rise } of own) {
+		const L = stairLength(stair);
+		const h = stair.width / 2;
+		line(out, DXF_LAYERS.stairs, stairPoint(stair, 0, h), stairPoint(stair, L, h));
+		line(out, DXF_LAYERS.stairs, stairPoint(stair, 0, -h), stairPoint(stair, L, -h));
+		for (let k = 0; k < stair.steps; k++)
+			line(
+				out,
+				DXF_LAYERS.stairs,
+				stairPoint(stair, k * stair.going, h),
+				stairPoint(stair, k * stair.going, -h),
+			);
+		line(out, DXF_LAYERS.stairs, stairPoint(stair, 0), stairPoint(stair, L));
+		text(out, DXF_LAYERS.stairs, stairPoint(stair, L / 2, h / 2), 0.1, stairCaption(stair, rise));
+	}
+	for (const { stair } of arriving) {
+		const corners = stairOutline(stair);
+		for (let i = 0; i < corners.length; i++)
+			line(out, DXF_LAYERS.stairs, corners[i], corners[(i + 1) % corners.length]);
 	}
 
 	for (const lab of level.labels) text(out, DXF_LAYERS.labels, lab.at, 0.15, lab.text);

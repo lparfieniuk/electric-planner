@@ -81,8 +81,8 @@ w świetle muru — liczone z grafu ścian, nie zapisywane w pliku.
 
 ![Piętro przykładowego domu z parterem pod spodem jako kalką](docs/screenshots/upper-floor.png)
 
-_Piętro przykładu: parter prześwituje jako kalka, pion P1 sprowadza obwody do
-rozdzielnicy na dole._
+_Piętro przykładu: parter prześwituje jako kalka, schody z dołu widać w otworze
+stropu, a pion P1 sprowadza obwody do rozdzielnicy na dole._
 
 Wymiary liniowe w milimetrach, rzędne kondygnacji w metrach ([ADR 0003](docs/ADR/0003-jednostki.md)).
 
@@ -96,8 +96,8 @@ podkład ponownie — aplikacja ostrzeże).
 
 **Zacznij od przykładu.** Przycisk _Przykład_ wczytuje dom z piętrem: parter
 z łazienką i rozdzielnicą, piętro z korytarzem, sypialnią i gabinetem, pion
-kablowy między nimi, pięć obwodów na trzech fazach, różnicówka na każdą
-kondygnację i wanna — widać
+kablowy i schody między nimi, pięć obwodów na trzech fazach, różnicówka na
+każdą kondygnację i wanna — widać
 na nim, jak wygląda gotowy projekt, zanim narysujesz pierwszą ścianę. _Dopasuj_ ustawia widok na
 rzucie, gdy plan ucieknie poza ekran.
 

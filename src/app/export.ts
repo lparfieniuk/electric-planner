@@ -12,6 +12,7 @@ import { boardCsv, materialList, toCsv } from "@/core/inventory";
 import type { Level, Project } from "@/core/model";
 import { detectRooms } from "@/core/rooms";
 import { projectCircuitLengths, routeLevel } from "@/core/routing";
+import { stairsOnPlan } from "@/core/stairs";
 import { formatArea } from "@/core/units";
 import { PRINT_PALETTE } from "./palette";
 import {
@@ -136,6 +137,7 @@ function levelSvg(project: Project, level: Level, withRoutes: boolean): string {
 			dxfData: {},
 			images: {},
 			segments,
+			stairs: stairsOnPlan(project, level.id),
 		},
 		PRINT_PALETTE,
 	);

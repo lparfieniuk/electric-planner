@@ -92,8 +92,10 @@ więc wyrok jej nie obejmuje.
 - **Domknięcie narożnika** liczy się do LICA ściany (pół grubości + 20 mm).
   Realny rzut z poprzednika daje 5 pomieszczeń z kilkunastu — reszta ma
   prawdziwe luki 3–54 cm.
-- **Schodów nie ma w modelu.** Kondygnacje łączy pion (kabel, WLZ, szacht), a nie
-  bieg schodów — schody nie mają reguły elektrycznej, więc rysunek ich nie potrzebuje.
+- **Schody: tylko bieg prosty.** Zabiegowych, dwubiegowych i spoczników model nie
+  ma. Otwór w stropie piętra to cały obrys biegu (uproszczenie). Trasowanie nie
+  omija otworu, a w widoku 3D po schodach się nie chodzi — bieg i otwór są
+  przeszkodą. Płaszczyzna cięcia rzutu 1,0 m jest przyjęta, nie normowa.
 - **Wanna i brodzik to jedyne meble w modelu.** Są, bo od ich obrysu liczą się
   strefy. Umywalka, pralka czy blat nie mają żadnej reguły, więc ich nie ma.
 - **Grubość ściany nie wchodzi do geometrii DXF** — eksport rysuje osie ścian.

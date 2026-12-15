@@ -8,6 +8,7 @@ import { boxPoint } from "@/core/boxes";
 import { dist, nearestEndpoint, nearestWall, projectOnSegment, snapPoint } from "@/core/geometry";
 import type { Board, Level, Luminaire, Riser, Vec2, Wall } from "@/core/model";
 import { openingSegment } from "@/core/openings";
+import { onStair } from "@/core/stairs";
 import { fixtureDist } from "@/core/zones";
 import type { Selection } from "./store";
 
@@ -68,7 +69,12 @@ export function pick(
 	}
 
 	const wall = nearestWall(at, level.walls, radius);
-	return wall ? { kind: "wall", id: wall.id } : null;
+	if (wall) return { kind: "wall", id: wall.id };
+
+	// Schody na końcu: bieg leży wzdłuż ściany i zajmuje duży obszar, więc
+	// gdyby był przed ścianą, ściany obok schodów nie dałoby się kliknąć.
+	const stair = level.stairs.find((s) => onStair(at, s));
+	return stair ? { kind: "stair", id: stair.id } : null;
 }
 
 /**
