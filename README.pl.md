@@ -24,7 +24,7 @@ projektu zostaje na dysku użytkownika.
 > zestawu reguł dla innego kraju — przetłumaczony audyt wyglądałby na
 > uniwersalny, a nie jest. Uzasadnienie: [`BRIEF.md`](BRIEF.md) §6a, krok P6.
 
-![Rzut przykładowego mieszkania z trasami przewodów](docs/screenshots/plan.png)
+![Parter przykładowego domu z trasami przewodów](docs/screenshots/plan.png)
 
 _Przykładowy projekt wbudowany w aplikację (przycisk **Przykład**): rzut, osprzęt,
 trasy przewodów z metrażem, bilans faz. Wszystkie zrzuty pokazują ten przykład —
@@ -76,8 +76,13 @@ pnpm dev
 odchyłce; przy wpisanej długości kierunek dociąga się do wielokrotności 45°.
 Kondygnacja poniżej bieżącej rysuje się jako „kalka", a przycisk _Kopiuj ściany
 z dołu_ przenosi obrys na nową kondygnację. Zamknięte obrysy ścian są
-automatycznie rozpoznawane jako pomieszczenia i podpisywane powierzchnią —
-liczone z grafu ścian, nie zapisywane w pliku.
+automatycznie rozpoznawane jako pomieszczenia i podpisywane powierzchnią
+w świetle muru — liczone z grafu ścian, nie zapisywane w pliku.
+
+![Piętro przykładowego domu z parterem pod spodem jako kalką](docs/screenshots/upper-floor.png)
+
+_Piętro przykładu: parter prześwituje jako kalka, pion P1 sprowadza obwody do
+rozdzielnicy na dole._
 
 Wymiary liniowe w milimetrach, rzędne kondygnacji w metrach ([ADR 0003](docs/ADR/0003-jednostki.md)).
 
@@ -89,9 +94,11 @@ ma przełącznik widoczności i suwak krycia, a jego geometria siedzi w IndexedD
 przeglądarki, nie w pliku projektu (przenosząc plik na inny komputer, wgraj
 podkład ponownie — aplikacja ostrzeże).
 
-**Zacznij od przykładu.** Przycisk _Przykład_ wczytuje mieszkanie 48 m²
-z kompletem osprzętu, obwodów, różnicówką i wanną — widać na nim, jak wygląda
-gotowy projekt, zanim narysujesz pierwszą ścianę. _Dopasuj_ ustawia widok na
+**Zacznij od przykładu.** Przycisk _Przykład_ wczytuje dom z piętrem: parter
+z łazienką i rozdzielnicą, piętro z korytarzem, sypialnią i gabinetem, pion
+kablowy między nimi, pięć obwodów na trzech fazach, różnicówka na każdą
+kondygnację i wanna — widać
+na nim, jak wygląda gotowy projekt, zanim narysujesz pierwszą ścianę. _Dopasuj_ ustawia widok na
 rzucie, gdy plan ucieknie poza ekran.
 
 **Instalacja.** Puszki stawiasz na ścianie albo wolnostojąco, każda ma wysokość
@@ -153,7 +160,7 @@ audyt nie wiedzą nic o Reakcie ani o canvasie. UI jest cienki i wymienny.
 - Wymiarowanie: [`docs/ADR/0013-wymiarowanie.md`](docs/ADR/0013-wymiarowanie.md)
 - Co pożyczyliśmy od innych planerów: [`docs/RESEARCH-PLANNERY.md`](docs/RESEARCH-PLANNERY.md)
 
-![Widok 3D przykładowego mieszkania z osprzętem w kolorach obwodów](docs/screenshots/view-3d.png)
+![Widok 3D przykładowego domu z osprzętem w kolorach obwodów](docs/screenshots/view-3d.png)
 
 _Widok 3D to drugi widok tego samego modelu, ładowany leniwie. Osprzęt na wysokościach montażu._
 

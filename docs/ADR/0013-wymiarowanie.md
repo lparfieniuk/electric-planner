@@ -50,3 +50,11 @@ nie będzie.
   Wejście: oryginał PN-B-01029 albo zgłoszenie od wykonawcy.
 - Gdy pojawi się treść normy: przypisać każdą regułę do punktu normy
   w `docs/NORMY.md` i dopiero wtedy mówić o zgodności.
+
+## Dopisek 2026-12-15 — powierzchnia
+
+Podpis powierzchni na rzucie i lista pomieszczeń na wydruku liczą się teraz
+w świetle muru surowego (`roomClearArea`), tak jak łańcuch wewnętrzny.
+Wcześniej szły z `Room.area`, czyli po osiach ścian: pokój 4 × 3 m po osiach
+w murze 20 cm miał podpis 12,00 m² obok wymiarów 3800 × 2800 mm. `Room.area`
+zostaje po osiach — używa go tylko porządkowanie pomieszczeń, nie podpis.

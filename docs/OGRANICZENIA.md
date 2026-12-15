@@ -85,9 +85,15 @@ więc wyrok jej nie obejmuje.
 - **Pomieszczenia wykrywamy z cykli grafu ścian.** Szczelina w obrysie scala dwa
   pokoje w jeden i psuje każdą regułę liczoną per pomieszczenie. Audyt zgłasza
   takie szczeliny („ściana kończy się w powietrzu"), ale ich nie zasypuje.
+- **Strona puszki na ścianie to jeden znak w kotwicy.** Audyt zgłasza („puszka
+  po zewnętrznej stronie muru", info) puszkę, po której stronie nie ma
+  pomieszczenia, gdy po drugiej stronie ściany jest. Gniazdo ogrodowe na
+  elewacji dostaje tę samą uwagę — rozróżnić ich nie umiemy, stąd „info".
 - **Domknięcie narożnika** liczy się do LICA ściany (pół grubości + 20 mm).
   Realny rzut z poprzednika daje 5 pomieszczeń z kilkunastu — reszta ma
   prawdziwe luki 3–54 cm.
+- **Schodów nie ma w modelu.** Kondygnacje łączy pion (kabel, WLZ, szacht), a nie
+  bieg schodów — schody nie mają reguły elektrycznej, więc rysunek ich nie potrzebuje.
 - **Wanna i brodzik to jedyne meble w modelu.** Są, bo od ich obrysu liczą się
   strefy. Umywalka, pralka czy blat nie mają żadnej reguły, więc ich nie ma.
 - **Grubość ściany nie wchodzi do geometrii DXF** — eksport rysuje osie ścian.

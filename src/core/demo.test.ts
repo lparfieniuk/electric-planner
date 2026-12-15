@@ -13,6 +13,37 @@ describe("przykładowy projekt", () => {
 		expect(() => parseProject(JSON.parse(JSON.stringify(project)))).not.toThrow();
 	});
 
+	it("ma dwie kondygnacje, a pion łączy piętro z rozdzielnicą na parterze", () => {
+		expect(project.levels.map((l) => l.name)).toEqual(["Parter", "Piętro"]);
+		const [ground, upper] = project.levels;
+		expect(upper.elevation).toBeGreaterThan(ground.elevation + ground.height);
+		expect(project.boards.map((b) => b.levelId)).toEqual([ground.id]);
+		expect(
+			project.risers.some((r) => r.levelIds.includes(ground.id) && r.levelIds.includes(upper.id)),
+		).toBe(true);
+	});
+
+	it("piętro: korytarz, sypialnia i gabinet, każde z etykietą", () => {
+		const upper = project.levels[1];
+		expect(detectRooms(upper.walls)).toHaveLength(3);
+		expect(upper.labels.map((l) => l.text).sort()).toEqual(["GABINET", "KORYTARZ", "SYPIALNIA"]);
+	});
+
+	it("piętro trasuje się przez pion do rozdzielnicy na parterze", () => {
+		const routed = routeLevel(project, project.levels[1].id);
+		expect(routed).not.toBeNull();
+		expect(routed?.segs.length).toBeGreaterThan(10);
+	});
+
+	it("żadna kondygnacja nie zgłasza błędu ani ostrzeżenia, osprzęt wisi od środka", () => {
+		for (const l of project.levels) {
+			const findings = auditLevel(project, l.id);
+			expect(findings.filter((f) => f.severity !== "info")).toEqual([]);
+			// strona ściany to jeden znak — przykład miał kiedyś pół osprzętu na elewacji
+			expect(findings.filter((f) => f.rule === "puszka po zewnętrznej stronie muru")).toEqual([]);
+		}
+	});
+
 	it("obrys się domyka: dwa pomieszczenia, każde z własną etykietą", () => {
 		// kuchnia jest otwarta na pokój — to jedno pomieszczenie, nie dwa
 		const rooms = detectRooms(level.walls);
@@ -43,7 +74,8 @@ describe("przykładowy projekt", () => {
 	});
 
 	it("każdy mechanizm ma obwód — inaczej nie wchodzi do metrażu ani do ΔU", () => {
-		const orphans = level.boxes
+		const orphans = project.levels
+			.flatMap((l) => l.boxes)
 			.flatMap((b) => b.mechanisms)
 			.filter((m) => !m.circuitId && m.kind !== "data");
 		expect(orphans).toEqual([]);

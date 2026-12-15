@@ -488,4 +488,36 @@ describe("piony między kondygnacjami", () => {
 		p.risers.push(riser);
 		expect(auditLevel(p, up.id).some((f) => f.rule === "brak pionu")).toBe(false);
 	});
+
+	it("puszka na elewacji dostaje uwagę, ta sama puszka od środka nie", () => {
+		const { p, level } = setup();
+		const south = level.walls[0]; // (0,0)→(4,0): strona +1 to wnętrze (y > 0)
+		const outside = createBox({ kind: "wall", wallId: south.id, off: 1, side: -1 }, 0.3, [
+			createMechanism("socket"),
+		]);
+		const inside = createBox({ kind: "wall", wallId: south.id, off: 3, side: 1 }, 0.3, [
+			createMechanism("socket"),
+		]);
+		level.boxes.push(outside, inside);
+		const flagged = auditLevel(p, level.id).filter(
+			(f) => f.rule === "puszka po zewnętrznej stronie muru",
+		);
+		expect(flagged.map((f) => f.sel?.id)).toEqual([outside.id]);
+	});
+
+	it("puszka na ściance wolnostojącej bez pomieszczeń nie dostaje uwagi o elewacji", () => {
+		const p = createProject();
+		const level = p.levels[0];
+		const wall = createWall({ x: 0, y: 0 }, { x: 4, y: 0 }, 0.2);
+		level.walls.push(wall);
+		level.boxes.push(
+			createBox({ kind: "wall", wallId: wall.id, off: 1, side: -1 }, 0.3, [
+				createMechanism("socket"),
+			]),
+		);
+		const flagged = auditLevel(p, level.id).filter(
+			(f) => f.rule === "puszka po zewnętrznej stronie muru",
+		);
+		expect(flagged).toEqual([]);
+	});
 });

@@ -105,7 +105,8 @@ describe("rzut rysuje się w dowolnym kontekście 2D", () => {
 		expect(rec.named("stroke").length).toBeGreaterThanOrEqual(4);
 		// powierzchnia i dwa łańcuchy: w świetle muru (3,8) i gabaryt po licach (4,2);
 		// długość po osi (4,0) tylko przy zaznaczonej ścianie
-		expect(rec.texts()).toContain("12,00 m²");
+		// w świetle muru: 3,8 × 2,8, jak wymiar „3800 mm" obok — nie 12,00 po osiach
+		expect(rec.texts()).toContain("10,64 m²");
 		expect(rec.texts()).toContain("3800 mm");
 		expect(rec.texts()).toContain("4200 mm");
 		expect(rec.texts()).not.toContain("oś 4000 mm");
@@ -469,7 +470,7 @@ describe("rzut przechodzi przez prawdziwy svgcanvas", () => {
 		const texts = nodes.filter((n) => n.nodeName === "#text").map((n) => n.textContent);
 		expect(texts).toContain("3800 mm");
 		expect(texts).toContain("4200 mm");
-		expect(texts).toContain("12,00 m²");
+		expect(texts).toContain("10,64 m²");
 	});
 
 	it("tło arkusza jest białym prostokątem na całą stronę", () => {

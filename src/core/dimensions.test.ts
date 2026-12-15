@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { outerExtent, roomClearDimensions } from "./dimensions";
+import { outerExtent, roomClearArea, roomClearDimensions } from "./dimensions";
 import type { Wall } from "./model";
 import { createWall } from "./project";
 import { detectRooms } from "./rooms";
@@ -163,5 +163,27 @@ describe("łańcuch zewnętrzny — gabaryt po licach", () => {
 
 	it("bez ścian nie ma gabarytu", () => {
 		expect(outerExtent([])).toBeNull();
+	});
+
+	it("powierzchnia w świetle muru: pokój 4×3 po osiach, mur 20 cm → 3,8 × 2,8", () => {
+		const walls = rect(4, 3);
+		const [room] = detectRooms(walls);
+		expect(room.area).toBeCloseTo(12, 6); // po osiach — tego NIE podpisujemy
+		expect(roomClearArea(room.polygon, room.holes, walls)).toBeCloseTo(3.8 * 2.8, 6);
+	});
+
+	it("powierzchnia w świetle odejmuje wyspę razem z jej murem", () => {
+		const shaft = [
+			wall(2, 1, 3, 1, 0.1),
+			wall(3, 1, 3, 2, 0.1),
+			wall(3, 2, 2, 2, 0.1),
+			wall(2, 2, 2, 1, 0.1),
+		];
+		const walls = [...rect(6, 4), ...shaft];
+		const room = detectRooms(walls).find((r) => r.holes.length === 1);
+		expect(room).toBeDefined();
+		if (!room) return;
+		// 5,8 × 3,8 minus szyb 1,1 × 1,1 (oś 1 m + dwie połówki muru 10 cm)
+		expect(roomClearArea(room.polygon, room.holes, walls)).toBeCloseTo(5.8 * 3.8 - 1.1 * 1.1, 6);
 	});
 });

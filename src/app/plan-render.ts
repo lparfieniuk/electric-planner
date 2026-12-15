@@ -12,7 +12,7 @@
  */
 import { roomName } from "@/core/audit";
 import { boxPoint, symbolGroups } from "@/core/boxes";
-import { outerExtent, roomClearDimensions } from "@/core/dimensions";
+import { outerExtent, roomClearArea, roomClearDimensions } from "@/core/dimensions";
 import {
 	boundsOf,
 	fitView,
@@ -168,7 +168,9 @@ function drawRooms(ctx: CanvasRenderingContext2D, rooms: Room[], v: View, level:
 		}
 		ctx.fillStyle = p.roomArea;
 		ctx.font = "12px system-ui";
-		ctx.fillText(formatArea(room.area), c.x, name ? c.y + 8 : c.y);
+		// w świetle muru, jak wymiary wewnętrzne obok — nie po osiach (`room.area`)
+		const clear = roomClearArea(room.polygon, room.holes, level.walls);
+		ctx.fillText(formatArea(clear), c.x, name ? c.y + 8 : c.y);
 	}
 	ctx.textAlign = "start";
 }

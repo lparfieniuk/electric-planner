@@ -496,6 +496,10 @@ miejsca w kodzie.
    _Poprawka 2026-12-15:_ mur na papierze jest szary (`#7a8291`), nie czarny —
    gniazda i LAN leżą w grubości ściany i czarne na czarnym znikały z wydruku.
    Kontrast pilnowany w `palette.test.ts`.
+   _2026-12-15, przykład:_ dom z piętrem (pion P1, obwody piętra na L2/L3).
+   Przy okazji wyszło, że w starym przykładzie pięć puszek wisiało na
+   ZEWNĘTRZNYM licu murów (zły znak `side`) i trasy biegły wokół budynku —
+   audyt tego nie widział. Doszła reguła „puszka po zewnętrznej stronie muru".
    **Papier ujawnił jeszcze dwie rzeczy, których ekran nie pokazywał:** podpis
    wymiaru odsuwany o 8 px od OSI ściany wpadał przy skali wydruku w mur (liczy
    się teraz od lica — poprawka działa też na ekranie przy dużym zbliżeniu),

@@ -6,7 +6,7 @@
  * „pomieszczenie bez nazwy".
  */
 
-import { boxPoint, IS_400V, MECHANISM_LABELS } from "./boxes";
+import { boxCaption, boxPoint, IS_400V, MECHANISM_LABELS } from "./boxes";
 import { circuitIssues, rcdOf } from "./circuits";
 import {
 	boxesOverOpenings,
@@ -14,7 +14,7 @@ import {
 	frameHeightMismatch,
 	opposingBoxes,
 } from "./collisions";
-import { pointAlong, wallLength } from "./geometry";
+import { pointAlong, wallLength, wallNormal } from "./geometry";
 import type { Box, Level, Luminaire, Project, Vec2 } from "./model";
 import { boardForLevel } from "./project";
 import { danglingWallEnds, detectRooms, pointInPolygon, type Room } from "./rooms";
@@ -22,6 +22,9 @@ import { GRID_MARGIN } from "./routing";
 import { ZONE_H, zoneAt, zonePlanAt } from "./zones";
 
 export type Severity = "err" | "warn" | "info";
+
+/** Jak daleko od lica sprawdzamy, czy po stronie puszki jest pomieszczenie [m]. */
+const FACE_PROBE = 0.05;
 
 export type AuditFinding = {
 	/** Stabilny w ramach jednego przebiegu audytu — klucz listy w UI. */
@@ -454,6 +457,35 @@ export function auditLevel(project: Project, levelId: string): AuditFinding[] {
 					: `Puszka na h=${o.box.h.toFixed(2)} m stoi nad nadprożem ${what} — kucie w belce nadproża to decyzja konstruktora, nie elektryka.`,
 			boxRef(o.box),
 		);
+	}
+
+	// 6d) puszka na zewnętrznym licu muru. Strona ściany to jeden znak w kotwicy
+	// i na rzucie różni się o grubość muru — przykład z repo przez miesiące miał
+	// pół osprzętu na elewacji i nic tego nie zgłaszało. Flagujemy tylko, gdy po
+	// DRUGIEJ stronie ściany jest pomieszczenie, a po stronie puszki nie ma
+	// żadnego: wtedy to prawie na pewno zła strona, a nie ścianka wolnostojąca.
+	// „info", nie ostrzeżenie — gniazdo ogrodowe na elewacji jest legalne.
+	if (rooms.length) {
+		const inRoom = (q: Vec2) => rooms.some((r) => pointInPolygon(q, r.polygon));
+		for (const box of level.boxes) {
+			const anchor = box.anchor;
+			if (anchor.kind !== "wall" || !box.mechanisms.length) continue;
+			const wall = level.walls.find((w) => w.id === anchor.wallId);
+			const at = boxPoint(box, level.walls);
+			if (!wall || !at) continue;
+			const n = wallNormal(wall);
+			const step = (d: number): Vec2 => ({
+				x: at.x + n.x * anchor.side * d,
+				y: at.y + n.y * anchor.side * d,
+			});
+			if (!inRoom(step(FACE_PROBE)) && inRoom(step(-(wall.thickness + FACE_PROBE))))
+				add(
+					"info",
+					"puszka po zewnętrznej stronie muru",
+					`${boxCaption(box)} wisi na licu od strony, gdzie nie ma pomieszczenia — po drugiej stronie ściany jest wnętrze. Jeśli to nie osprzęt zewnętrzny, postaw puszkę po wewnętrznej stronie.`,
+					boxRef(box),
+				);
+		}
 	}
 
 	// 7) pomieszczenia na realnych poligonach: gniazdo, światło, strefa wilgotna

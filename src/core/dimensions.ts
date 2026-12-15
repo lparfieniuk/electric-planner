@@ -78,8 +78,59 @@ function lineIntersection(p: Vec2, u: Vec2, q: Vec2, v: Vec2): Vec2 | null {
  * krótkim odcinkiem — to prawdziwy załom lica.
  */
 export function roomClearDimensions(polygon: Vec2[], walls: Wall[]): DimensionLine[] {
+	const off = offsetEdges(polygon, walls, 1);
+	if (!off) return [];
+	const { shifted, starts, ends, side } = off;
+
+	const out: DimensionLine[] = [];
+	for (let i = 0; i < shifted.length; i++) {
+		const a = starts[i];
+		const b = ends[i];
+		// Długość ze znakiem: wnęka węższa niż zdjęte z niej połówki grubości ma
+		// światło ≤ 0 — wtedy końce się mijają i `hypot` dałby fałszywy dodatni wymiar.
+		const signed = dot({ x: b.x - a.x, y: b.y - a.y }, shifted[i].dir);
+		if (shifted[i].known && signed > EPS)
+			out.push({ a, b, inward: shifted[i].inward, length: signed });
+		// uskok między równoległymi krawędziami różnej grubości
+		const next = starts[(i + 1) % shifted.length];
+		const jog = Math.hypot(next.x - b.x, next.y - b.y);
+		if (jog > EPS) {
+			const j = { x: (next.x - b.x) / jog, y: (next.y - b.y) / jog };
+			out.push({ a: b, b: next, inward: { x: -j.y * side, y: j.x * side }, length: jog });
+		}
+	}
+	return out;
+}
+
+/**
+ * Powierzchnia pomieszczenia W ŚWIETLE MURU SUROWEGO — ta sama konwencja co
+ * łańcuch wewnętrzny wymiarów (ADR 0013). `Room.area` liczy się po osiach ścian
+ * i przy murze 25 cm zawyża mały pokój o kilkanaście procent; podpis na rzucie
+ * obok wymiaru „w świetle" musi mówić o tym samym prostokącie.
+ *
+ * Wyspy (szyb, słup) odejmujemy razem z ich murem — obrys wyspy odsuwamy na
+ * zewnątrz o pół grubości. Bez tynku, z tego samego powodu co wymiary.
+ */
+export function roomClearArea(polygon: Vec2[], holes: Vec2[][], walls: Wall[]): number {
+	const area = (poly: Vec2[], sign: 1 | -1) => {
+		const off = offsetEdges(poly, walls, sign);
+		if (!off) return 0;
+		const ring: Vec2[] = [];
+		for (let i = 0; i < off.starts.length; i++) ring.push(off.starts[i], off.ends[i]);
+		return Math.abs(signedArea(ring));
+	};
+	const net = area(polygon, 1) - holes.reduce((sum, h) => sum + area(h, -1), 0);
+	return Math.max(0, net);
+}
+
+/**
+ * Krawędzie wielokąta po osiach przesunięte o pół grubości ściany: `sign` +1 do
+ * środka (światło pomieszczenia), −1 na zewnątrz (obrys wyspy razem z murem).
+ * `starts[i]`/`ends[i]` to końce i-tej przesuniętej krawędzi.
+ */
+function offsetEdges(polygon: Vec2[], walls: Wall[], sign: 1 | -1) {
 	const n = polygon.length;
-	if (n < 3) return [];
+	if (n < 3) return null;
 	const side = signedArea(polygon) > 0 ? 1 : -1;
 
 	// `known: false` — krawędź nie leży na żadnej ścianie; geometria liczy ją jako
@@ -116,12 +167,12 @@ export function roomClearDimensions(polygon: Vec2[], walls: Wall[]): DimensionLi
 	}
 
 	const shifted = edges.map((e) => {
-		const k = e.t / 2;
+		const k = (sign * e.t) / 2;
 		return { p: { x: e.a.x + e.inward.x * k, y: e.a.y + e.inward.y * k }, ...e };
 	});
 	const offsetAt = (e: (typeof shifted)[number], q: Vec2): Vec2 => ({
-		x: q.x + (e.inward.x * e.t) / 2,
-		y: q.y + (e.inward.y * e.t) / 2,
+		x: q.x + (e.inward.x * sign * e.t) / 2,
+		y: q.y + (e.inward.y * sign * e.t) / 2,
 	});
 
 	// wierzchołek i-ty = początek krawędzi i; uskok daje dwa punkty
@@ -134,25 +185,7 @@ export function roomClearDimensions(polygon: Vec2[], walls: Wall[]): DimensionLi
 		ends[(i - 1 + shifted.length) % shifted.length] = hit ?? offsetAt(prev, cur.a);
 		starts[i] = hit ?? offsetAt(cur, cur.a);
 	}
-
-	const out: DimensionLine[] = [];
-	for (let i = 0; i < shifted.length; i++) {
-		const a = starts[i];
-		const b = ends[i];
-		// Długość ze znakiem: wnęka węższa niż zdjęte z niej połówki grubości ma
-		// światło ≤ 0 — wtedy końce się mijają i `hypot` dałby fałszywy dodatni wymiar.
-		const signed = dot({ x: b.x - a.x, y: b.y - a.y }, shifted[i].dir);
-		if (shifted[i].known && signed > EPS)
-			out.push({ a, b, inward: shifted[i].inward, length: signed });
-		// uskok między równoległymi krawędziami różnej grubości
-		const next = starts[(i + 1) % shifted.length];
-		const jog = Math.hypot(next.x - b.x, next.y - b.y);
-		if (jog > EPS) {
-			const j = { x: (next.x - b.x) / jog, y: (next.y - b.y) / jog };
-			out.push({ a: b, b: next, inward: { x: -j.y * side, y: j.x * side }, length: jog });
-		}
-	}
-	return out;
+	return { shifted, starts, ends, side };
 }
 
 /** Łańcuch zewnętrzny: gabaryt kondygnacji po licach, z wykończeniem narożników. */

@@ -6,6 +6,7 @@
 import { Context } from "svgcanvas";
 import { roomTitle } from "@/core/audit";
 import { circuitIssues, rcdOf } from "@/core/circuits";
+import { roomClearArea } from "@/core/dimensions";
 import { levelToDxf } from "@/core/dxf-export";
 import { boardCsv, materialList, toCsv } from "@/core/inventory";
 import type { Level, Project } from "@/core/model";
@@ -174,7 +175,10 @@ export function printLevel(project: Project, level: Level, withRoutes = false): 
 	// Sam metraż dawał cztery identyczne wiersze „6,30 m²" pod rząd — wykonawca
 	// nie ma jak przypisać ich do rzutu. `roomTitle` dokłada nazwę albo punkt.
 	const rooms = detectRooms(level.walls)
-		.map((r) => `<li>${escapeHtml(roomTitle(level, r))} — ${formatArea(r.area)}</li>`)
+		.map(
+			(r) =>
+				`<li>${escapeHtml(roomTitle(level, r))} — ${formatArea(roomClearArea(r.polygon, r.holes, level.walls))}</li>`,
+		)
 		.join("");
 	const win = window.open("", "_blank", "width=1000,height=700");
 	if (!win) return;

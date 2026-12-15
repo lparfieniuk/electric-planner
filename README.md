@@ -21,9 +21,9 @@
 
 </div>
 
-![Floor plan of the built-in demo apartment with routed cables, dimensions and bathroom zones](docs/screenshots/plan.png)
+![Ground floor of the built-in demo house with routed cables, dimensions and bathroom zones](docs/screenshots/plan.png)
 
-<sub>The built-in demo apartment (button **Przykład**). Every screenshot in this repo shows that demo, never a real house.</sub>
+<sub>The built-in demo: a two-storey house with one distribution board and a cable riser (button **Przykład**). Every screenshot in this repo shows that demo, never a real house.</sub>
 
 > [!NOTE]
 > **The interface is in Polish on purpose:** the audit follows Polish editions of the standards (PN-HD, PN-EN, N SEP-E-002) and a 230/400 V grid, and a translated UI would suggest it fits other countries' rules. The code and this README are in English.
@@ -39,7 +39,7 @@ Electric Planner is the rebuild: a typed domain model where storeys, circuits an
 **Drawing the building**
 - Walls drawn as click chains with typed lengths in millimetres, a 10 cm grid and 45° snapping
 - Doors, windows and passages anchored parametrically to walls
-- Rooms detected automatically from the wall graph and labelled with their area
+- Rooms detected automatically from the wall graph and labelled with their clear area, measured between the faces of the walls
 - Any number of storeys; the storey below shows as tracing paper, and its walls can be copied up
 - Underlays: architect's DXF as vectors with the scale from the file header, images and PDFs calibrated by two points, PDFs also calibrated automatically from the dimensions on the drawing
 
@@ -67,16 +67,21 @@ Electric Planner is the rebuild: a typed domain model where storeys, circuits an
 
 ## Screenshots
 
-|                                                                                                                  |                                                                                                     |
-| :--------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------: |
-|                ![Audit panel listing findings for the current storey](docs/screenshots/audit.png)                |  ![3D view of the demo apartment with fixtures coloured by circuit](docs/screenshots/view-3d.png)   |
-|               **Audit.** Findings for the current storey; each one links to its place on the plan.               |                   **3D view.** The same model in 3D, with fixtures at their mounting heights.                   |
-| ![Sidebar with phase balance per phase and cable lengths per circuit](docs/screenshots/circuits-and-routing.png) | ![Printable sheet with the plan, dimensions, scale bar and title block](docs/screenshots/print.png) |
-|           **Phases and cable lengths.** Load per phase after balancing, and routed metres per circuit.           |          **Print.** A vector sheet at 1:50 with a title block, ready for the electrician.           |
+| | |
+| :---: | :---: |
+| ![Upper storey of the demo house with the ground floor shown underneath as tracing paper](docs/screenshots/upper-floor.png) | ![3D view of the demo house with fixtures on the inner faces of the walls, coloured by circuit](docs/screenshots/view-3d.png) |
+| **Second storey.** The floor below shows through as tracing paper; a cable riser carries the circuits down to the board. | **3D view.** The same model in 3D, with fixtures at their mounting heights. |
+| ![Audit panel listing findings for the current storey](docs/screenshots/audit.png) | ![Sidebar with phase balance per phase and cable lengths per circuit](docs/screenshots/circuits-and-routing.png) |
+| **Audit.** Findings for the current storey; each one links to its place on the plan. | **Phases and cable lengths.** Load per phase after balancing, and routed metres per circuit. |
+
+<p align="center">
+  <img src="docs/screenshots/print.png" alt="Printable sheet with the plan, dimensions, scale bar and title block" width="80%"><br>
+  <sub><b>Print.</b> A vector sheet at 1:50 with a title block, ready for the electrician.</sub>
+</p>
 
 ## Engineering practices
 
-- **471 tests in 29 files**, most of them on the domain core; the whole suite runs in under a second.
+- **479 tests in 29 files**, most of them on the domain core; the whole suite runs in under a second.
 - **Architecture Decision Records** for every choice that was not obvious: units, the routing algorithm, the 3D view, vector print, dimensioning ([`docs/ADR/`](docs/ADR/)).
 - **Measured, not guessed.** Routing a storey with 102 boxes takes 12 ms and the full audit 2.5 ms, so a web worker was not worth adding. A synthetic A0 PDF underlay with 100,000 segments imports in 2.8 s without freezing the tab.
 - **Tested on other people's files.** 14 public DXF plans and 5 public PDF building designs went through the import and found 6 bugs that hand-written test fixtures could not.
@@ -94,7 +99,7 @@ pnpm install
 pnpm dev
 ```
 
-Open http://localhost:5173 and click **Przykład** to load the demo apartment.
+Open http://localhost:5173 and click **Przykład** to load the two-storey demo house.
 
 | Command                   | What it does                                                          |
 | ------------------------- | --------------------------------------------------------------------- |
